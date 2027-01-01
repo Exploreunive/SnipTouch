@@ -7,6 +7,7 @@
 Snipaste 运行时，[进程监听模块](../Sources/SnipTouch/TargetMonitor.m)确认退出通知已经就绪，再取消对运行中应用列表的观察。Snipaste 退出后恢复观察，等它下次启动。暂停和睡眠期间停止这两项观察。手势阈值、丢指确认、滚动和拖动的判断代码与 1.4.2 相同。
 
 - **同机对照**。在同一台 Mac 并行测试两版的进程监听代码。两边连接同一个 Snipaste，预热 3 秒后，分三组启动并退出共 30 个无窗口测试进程。36 秒内，旧版收到 60 次应用列表变化通知，新版收到 0 次。测试进程累计 CPU 时间分别为 8.63 和 0.10 毫秒。这里只测进程监听，不含触控板和菜单栏，不能据此推算整款应用的省电比例。
+- **安装后的整款应用**。同一台 Mac 接电，两版各测 60 秒。第 3 个 15 秒区间各启动并退出 10 个无窗口测试程序，其余时间没有主动施加负载。手势计数未变。1.4.2 和 1.4.3 的 CPU 时间分别为 6.73 和 3.93 毫秒，进程估计功率为 0.046 和 0.047 毫瓦。每版只测一轮，进程启动时长不同。观察到了 CPU 工作量下降，没有测出明确的省电幅度。
 - **空闲测量的波动**。同一份未修改的 1.4.2 程序，先前 30 秒的进程估计功率为 1.15 毫瓦，另一次 120 秒测量为 0.075 毫瓦。后者同时运行了后台应用开关实验。两次手势计数都没变化。各版本的单次读数不足以判定功耗高低。
 - **验证**。新增的[进程监听测试](../Tests/TargetMonitorTests.m)覆盖批量通知、反复暂停、目标进程在注册时退出、重启和重新发现。130 项按压检查、12 种手势预设、1,000 万步模拟压力测试、静态分析、地址和未定义行为检查均通过。
 
@@ -34,6 +35,9 @@ CPU 按单核计，内存为采样结束时进程的物理占用。功率根据 
 
 | 版本及场景 | 时长 | CPU | 内存 | 空闲唤醒 | 磁盘写入 | 进程估计功率 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.4.3 单独静置，手势计数未变 | 60 秒 | 0.002% | 12.6 MiB | 0 | 0 B | 0.018 mW |
+| 1.4.3 后台程序启动和退出 | 60 秒 | 0.0066% | 12.6 MiB | 1 | 0 B | 0.047 mW |
+| 1.4.2 后台程序启动和退出 | 60 秒 | 0.0112% | 23.1 MiB | 0 | 0 B | 0.046 mW |
 | 1.4.2 复测，手势计数未变 | 120 秒 | 0.020% | 23.1 MiB | 0 | 0 B | 0.075 mW |
 | 1.4.2 稳定后静置，手势计数未变 | 30 秒 | 0.105% | 13.8 MiB | 2 | 0 B | 1.15 mW |
 | 1.4.2 自动恢复后首段，手势计数未变 | 30 秒 | 0.154% | 13.5 MiB | 28 | 0 B | 0.95 mW |
@@ -56,6 +60,7 @@ CPU 按单核计，内存为采样结束时进程的物理占用。功率根据 
 While Snipaste runs, the [process monitor](../Sources/SnipTouch/TargetMonitor.m) waits for the exit watcher to finish registering before dropping its subscription to application list changes. When Snipaste quits, the monitor resumes looking for the next launch. Pausing or sleeping stops both subscriptions. Gesture thresholds, contact recovery, scrolling and drag handling remain identical to 1.4.2.
 
 - **Side-by-side test.** Both versions of the process monitor ran on one Mac with the same Snipaste instance. After three seconds of warm-up, 30 windowless test processes started and exited in three batches. Over 36 seconds the previous version received 60 application list changes and the new version received zero. Their test processes accumulated 8.63 and 0.10 milliseconds of CPU time respectively. This isolated test excludes trackpad and menu bar work and cannot establish a percentage reduction in overall energy consumption.
+- **Installed app.** On the same Mac on AC power, each build ran for 60 seconds. Ten windowless test processes started and exited during the third 15-second interval. No workload was added in the other intervals. Gesture counters stayed unchanged. CPU times were 6.73 ms for 1.4.2 and 3.93 ms for 1.4.3, with estimated task power of 0.046 and 0.047 mW. Each build ran once and the two processes had different uptimes. Less CPU work was observed, with no clear change in power consumption.
 - **Sampling variability.** An unchanged 1.4.2 build measured 1.15 mW over 30 seconds and 0.075 mW in a separate 120-second interval. The longer interval included a background application launch experiment. Gesture counters remained unchanged in both intervals. One sample per version cannot establish a power regression.
 - **Verification.** New [monitor tests](../Tests/TargetMonitorTests.m) exercise notification bursts, repeated stops, exit during registration, relaunch and rediscovery. All 130 click checks, 12 presets, 10 million simulated steps, static analysis and sanitizer checks passed.
 
@@ -83,6 +88,9 @@ CPU is expressed as a percentage of one core. Footprint is the process’s physi
 
 | Version and workload | Duration | CPU | Footprint | Idle wakeups | Writes | Estimated task power |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.4.3 separate idle test, unchanged counts | 60 s | 0.002% | 12.6 MiB | 0 | 0 B | 0.018 mW |
+| 1.4.3 background app launches and exits | 60 s | 0.0066% | 12.6 MiB | 1 | 0 B | 0.047 mW |
+| 1.4.2 background app launches and exits | 60 s | 0.0112% | 23.1 MiB | 0 | 0 B | 0.046 mW |
 | 1.4.2 repeat, unchanged counts | 120 s | 0.020% | 23.1 MiB | 0 | 0 B | 0.075 mW |
 | 1.4.2 settled, unchanged counts | 30 s | 0.105% | 13.8 MiB | 2 | 0 B | 1.15 mW |
 | 1.4.2 first interval after relaunch, unchanged counts | 30 s | 0.154% | 13.5 MiB | 28 | 0 B | 0.95 mW |
