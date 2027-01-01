@@ -1,0 +1,15 @@
+/build/
+/dist/
+.DS_Store
+*.dSYM/
+*.xcarchive/
+*.log
+*.dmg
+*.p12
+*.p8
+*.pem
+*.key
+.env*
+__pycache__/
+local.*.plist
+/CHECKS.md

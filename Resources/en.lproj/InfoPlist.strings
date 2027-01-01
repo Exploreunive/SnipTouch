@@ -1,0 +1,1 @@
+"NSAccessibilityUsageDescription" = "Recognize the selected trackpad gesture and launch Snipaste. The matching click is intercepted to prevent a click in the underlying window.";
