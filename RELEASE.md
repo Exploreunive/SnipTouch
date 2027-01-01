@@ -9,7 +9,7 @@
 3. 从「应用程序」启动 SnipTouch，按提示授予「辅助功能」或「设备控制和数据访问」权限。该权限可控制其他 App，仅授权给信任的程序。
 4. 想在登录 Mac 后直接使用，请在「设置与使用说明」里勾选「登录时启动 SnipTouch」，并单独为 Snipaste 开启登录启动。已有外部启动任务时无需重复设置。
 
-**未公证预览版**。包含 Apple 芯片及 Intel 架构，采用临时签名。没有 Developer ID 签名或 Apple 公证，macOS 可能拦截。你也可以审阅随附源码后在本机编译。实机覆盖范围和旧版功耗样本已逐项标明。
+**未公证预览版**。包含 Apple 芯片及 Intel 架构，采用临时签名。没有 Developer ID 签名或 Apple 公证，macOS 可能拦截。你也可以审阅随附源码后在本机编译。实机覆盖范围和各版本功耗样本已逐项标明。
 
 [安装与使用](https://github.com/Exploreunive/SnipTouch/blob/v1.4.1/README.md) · [性能与验证](https://github.com/Exploreunive/SnipTouch/blob/v1.4.1/PERFORMANCE.md)
 
@@ -24,7 +24,7 @@
 3. Launch SnipTouch from Applications. Follow the prompts for Accessibility or Device Control & Data Access. This permission can control other apps. Grant it only to software you trust.
 4. For automatic startup, choose **Open SnipTouch at login** in **Setup & Help** and configure Snipaste separately. Skip this step if a launch agent already handles startup.
 
-**Unnotarized preview** for Apple silicon and Intel. The app has an ad hoc signature without a Developer ID signature or Apple notarization. macOS may block it. You can also review and build the source locally. See the test notes for coverage and power samples from earlier builds.
+**Unnotarized preview** for Apple silicon and Intel. The app has an ad hoc signature without a Developer ID signature or Apple notarization. macOS may block it. You can also review and build the source locally. See the test notes for coverage and power samples by version.
 
 [Setup guide](https://github.com/Exploreunive/SnipTouch/blob/v1.4.1/README.en.md) · [Performance and tests](https://github.com/Exploreunive/SnipTouch/blob/v1.4.1/PERFORMANCE.md#english)
 

@@ -42,6 +42,7 @@ SnipTouch leaves system gesture settings unchanged. macOS can take priority over
 - **Hidden icon** — Open SnipTouch again from Applications or Spotlight. If it was stopped with the icon hidden, open it a second time.
 - **Custom launch agents** — Remove your own launchd job separately when uninstalling. Set `SNIPTOUCH_MANAGED_LOGIN` to `1` in a custom job’s environment to show that it manages startup and prevent duplicate registration.
 - **No capture** — Choose **Test Snipaste**. If that works, check the preset, pause state and permission, then choose **Recheck Access and Gestures**. Otherwise check that the official Snipaste is running from the expected location.
+- **Occasional missed clicks** — Fingers can land separately. Keep both in contact when the trackpad clicks, then release promptly. The default preset triggers on release. A hold of 0.9 seconds or more, movement, a modifier key or another capture within about 0.48 seconds can suppress the action. Lift both fingers fully before clicking again. Keeping them on the surface can suppress the next capture. Try leaving a second between captures.
 - **Update or uninstall** — Quit the previous version before replacing it. A changed signature may require fresh permission. To uninstall, disable login launch, quit from the menu, revoke access and move SnipTouch to the Trash.
 
 ## Privacy and permissions
