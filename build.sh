@@ -14,7 +14,7 @@ for suite in GateTests Regression PresetTests StressTests; do
     cc -std=c11 "$suite.c" -o "build/$suite"
     "build/$suite"
 done
-for suite in LifecycleTests RoutingTests CommandTests InterceptTests GestureModeTests FirstRunTests; do
+for suite in LifecycleTests RoutingTests CommandTests InterceptTests PressTests GestureModeTests FirstRunTests; do
     objc "$suite.m" -o "build/$suite"
     "build/$suite"
 done

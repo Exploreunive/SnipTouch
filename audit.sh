@@ -14,7 +14,7 @@ for suite in Regression GateTests PresetTests StressTests; do
     sanitized -std=c11 "$suite.c" -o "build/$suite-san"
     "build/$suite-san"
 done
-for suite in LifecycleTests RoutingTests CommandTests InterceptTests GestureModeTests FirstRunTests; do
+for suite in LifecycleTests RoutingTests CommandTests InterceptTests PressTests GestureModeTests FirstRunTests; do
     sanitized -Wno-unused-parameter -fobjc-arc -fblocks "$suite.m" -framework Cocoa -framework Security \
         -framework ApplicationServices -framework ServiceManagement -o "build/$suite-san"
     "build/$suite-san"

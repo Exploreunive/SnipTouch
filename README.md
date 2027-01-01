@@ -1,7 +1,7 @@
 <p align="center"><img src="Assets/SnipTouch.png" width="112" alt="SnipTouch"></p>
 <h1 align="center">SnipTouch</h1>
 <p align="center">两根手指按一下触控板，松开就能用 Snipaste 框选截图。</p>
-<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="https://github.com/Exploreunive/SnipTouch/releases/tag/v1.4.1">下载预览版</a> · <a href="PERFORMANCE.md">性能与测试</a> · <a href="LICENSE">MITNA-1.0</a></p>
+<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="https://github.com/Exploreunive/SnipTouch/releases/tag/v1.4.2">下载预览版</a> · <a href="PERFORMANCE.md">性能与测试</a> · <a href="LICENSE">MITNA-1.0</a></p>
 
 SnipTouch 是一个独立开发的 macOS 菜单栏工具。它识别你选的那一个手势，再调用已运行的 [Snipaste](https://zh.snipaste.com/) 进入截图模式。你原来的截图快捷键可以继续用。
 
@@ -9,10 +9,10 @@ SnipTouch 是一个独立开发的 macOS 菜单栏工具。它识别你选的那
 
 需要 macOS 13 或更高版本、Mac 内置触控板或 Apple Magic Trackpad。安装包包含 Apple 芯片和 Intel 两种架构。实测范围见[测试记录](PERFORMANCE.md)。
 
-> **1.4.1 是未公证预览版。** App 采用本地临时签名，没有 Apple Developer ID 签名和公证。macOS 可能阻止打开。请核对文件来源和校验值，遵循 [Apple 的安全提示](https://support.apple.com/zh-cn/102445)。也可以审阅源码后在本机编译。无需关闭系统安全保护。
+> **1.4.2 是未公证预览版。** App 采用本地临时签名，没有 Apple Developer ID 签名和公证。macOS 可能阻止打开。请核对文件来源和校验值，遵循 [Apple 的安全提示](https://support.apple.com/zh-cn/102445)。也可以审阅源码后在本机编译。无需关闭系统安全保护。
 
 1. 单独安装官方 **Snipaste** 到 `/Applications/Snipaste.app`，打开它，先确认 Snipaste 自己能截图。
-2. 下载 [SnipTouch 通用版 DMG](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.1/SnipTouch-1.4.1-universal.dmg) 和 [SHA256SUMS.txt](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.1/SHA256SUMS.txt)。在这两个文件所在的目录执行 `shasum -a 256 -c SHA256SUMS.txt`。校验失败请停止安装。
+2. 下载 [SnipTouch 通用版 DMG](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.2/SnipTouch-1.4.2-universal.dmg) 和 [SHA256SUMS.txt](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.2/SHA256SUMS.txt)。在这两个文件所在的目录执行 `shasum -a 256 -c SHA256SUMS.txt`。校验失败请停止安装。
 3. 打开 DMG，把 **SnipTouch** 拖到「应用程序」。推出磁盘映像，从「应用程序」打开它。
 4. 点「请求授权」，在「系统设置 → 隐私与安全性」中找到「辅助功能」或「设备控制和数据访问」，只允许你信任的 App。回到 SnipTouch，按需勾选「登录时启动 SnipTouch」。Snipaste 需单独设置登录启动。
 5. 两根手指并排放在触控板中间，**按到有一次咔哒感就松开**，拖动框选。按 Esc 取消。默认轻点不会触发。
@@ -42,7 +42,10 @@ SnipTouch 不改系统手势设置。部分手势可能被系统优先处理，�
 - **隐藏后找回来**。从「应用程序」或聚焦搜索再次打开 SnipTouch。若之前已退出且图标仍隐藏，再打开一次。
 - **停用外部启动任务**。如果你自行配置过 launchd，卸载时也需移除对应的登录启动任务。自行配置的任务可将环境变量 `SNIPTOUCH_MANAGED_LOGIN` 设为 `1`，让 App 显示由外部管理，避免重复注册。
 - **手势没反应**。先点菜单中的「直接调用 Snipaste 测试」。如果能截图，确认手势、暂停状态和权限，再点「重新检查权限和手势」。如果不能，检查 Snipaste 是否来自官网、安装位置是否正确、是否正在运行。
-- **有时按了没触发**。双指可以先后落下，按出咔哒声时要同时接触触控板，随后尽快松开。默认模式在松开时触发。按住达到 0.9 秒、明显移动、带着修饰键按压，或距离上次识别不足约 0.48 秒，都可能被过滤。上一次按完后，两指都要离开触控板再放回。一直贴着连按可能只触发第一次。两次独立截图之间建议间隔一秒。
+- **按压没触发**。两指可以先后落下，按出咔哒声时两指都要已经接触。默认手势在松开时触发。静止时，明确标为触控板的双指按压可接受最近 1.2 秒内的有效触点。按住超过 0.9 秒、使用修饰键、出现滚动或刚触发过截图都可能取消本次截图。
+- **落指就按时偶尔漏掉**。系统有时会短暂把双指报成单指。默认模式会检查按下前 55 毫秒内的稳定双指记录，且距丢失一指不超过 35 毫秒。留在原位的手指必须属于原来那一对，松开前同一块触控板还要再次报告双指。若始终只有一指且没有拖动或其他手势，原点击会在松开时交还窗口。只有单指记录时不会等待另一指。
+- **连续按压**。默认手势下，两指保持稳定也可再次按下。系统需要发来一个独立的触控板点击，且距离上一次触发超过 0.25 秒。其他预设仍保留 0.48 秒防重复间隔。
+- **滚动和拖动**。滚动、缩放、旋转和轻扫事件会继续传给原窗口。符合按压条件时，App 会在内存里暂存一次按下动作。收到拖动事件且指针离开起点至少 2 个屏幕点后，App 将原始按下事件交还系统，随后让拖动和松开通过。极小位移与按压难以区分。需要精细拖动时，可用单指按住拖动或已有的三指拖移。
 - **更新与卸载**。更新前先退出旧版，替换同名 App。签名变化后可能需要重新授权。卸载前取消登录启动，在菜单中退出，再移除系统授权，把 SnipTouch 移到废纸篓。
 
 ## 它能看到什么

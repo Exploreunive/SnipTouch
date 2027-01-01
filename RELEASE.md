@@ -1,35 +1,35 @@
 ## 中文
 
-1.4.1 修复了可能把触控板按压过滤掉的问题，并改进登录项状态显示。升级前请退出旧版，替换 App 后可能需要重新授权。
+1.4.2 改进了默认双指按压。针对落指就按时短暂丢失一指的情况，松开前会再确认一次双指。两指保持放稳也能再次按压。滚动和缩放会取消截图，按住拖拽达到 2 个屏幕点时将原始按下事件交还窗口。升级前请退出旧版，替换 App 后可能需要重新授权。
 
 **双指按下触控板一次，松开后用 Snipaste 框选截图。** 菜单里可选 12 种手势、设置登录启动或隐藏图标。再次打开 SnipTouch 可恢复图标。选择双指轻点两次会与智能缩放冲突。
 
 1. 需要 macOS 13 或更高版本。单独安装并运行[官方 Snipaste](https://zh.snipaste.com/)，放在「应用程序」中。
-2. 下载下方的 **SnipTouch-1.4.1-universal.dmg** 和 **SHA256SUMS.txt**，在下载目录运行 `shasum -a 256 -c SHA256SUMS.txt`。校验通过后打开镜像，拖入「应用程序」。
+2. 下载下方的 **SnipTouch-1.4.2-universal.dmg** 和 **SHA256SUMS.txt**，在下载目录运行 `shasum -a 256 -c SHA256SUMS.txt`。校验通过后打开镜像，拖入「应用程序」。
 3. 从「应用程序」启动 SnipTouch，按提示授予「辅助功能」或「设备控制和数据访问」权限。该权限可控制其他 App，仅授权给信任的程序。
 4. 想在登录 Mac 后直接使用，请在「设置与使用说明」里勾选「登录时启动 SnipTouch」，并单独为 Snipaste 开启登录启动。已有外部启动任务时无需重复设置。
 
 **未公证预览版**。包含 Apple 芯片及 Intel 架构，采用临时签名。没有 Developer ID 签名或 Apple 公证，macOS 可能拦截。你也可以审阅随附源码后在本机编译。实机覆盖范围和各版本功耗样本已逐项标明。
 
-[安装与使用](https://github.com/Exploreunive/SnipTouch/blob/v1.4.1/README.md) · [性能与验证](https://github.com/Exploreunive/SnipTouch/blob/v1.4.1/PERFORMANCE.md)
+[安装与使用](https://github.com/Exploreunive/SnipTouch/blob/v1.4.2/README.md) · [性能与验证](https://github.com/Exploreunive/SnipTouch/blob/v1.4.2/PERFORMANCE.md)
 
 ## English
 
-1.4.1 fixes a filter that could discard trackpad clicks and improves login item status. Quit the old app before replacing it. You may need to renew permission.
+1.4.2 handles a momentary drop from two contacts to one as you press, confirming both fingers again before release. It also supports another click while your fingers stay in place. Scrolling and zooming cancel capture. On a drag of at least two screen points the original press goes back to the window before the drag. Quit the old app before replacing it. You may need to renew permission.
 
 **Click the trackpad once with two fingers and release to select an area in Snipaste.** Choose from 12 presets, opt into login launch or hide the menu bar icon. Reopen SnipTouch to restore the icon. Two-finger double tap can override Smart Zoom.
 
 1. Requires macOS 13 or later. Install [official Snipaste](https://www.snipaste.com/) separately in Applications and keep it running.
-2. Download **SnipTouch-1.4.1-universal.dmg** and **SHA256SUMS.txt** below. Run `shasum -a 256 -c SHA256SUMS.txt` in the download directory. After verification, open the image and drag the app to Applications.
+2. Download **SnipTouch-1.4.2-universal.dmg** and **SHA256SUMS.txt** below. Run `shasum -a 256 -c SHA256SUMS.txt` in the download directory. After verification, open the image and drag the app to Applications.
 3. Launch SnipTouch from Applications. Follow the prompts for Accessibility or Device Control & Data Access. This permission can control other apps. Grant it only to software you trust.
 4. For automatic startup, choose **Open SnipTouch at login** in **Setup & Help** and configure Snipaste separately. Skip this step if a launch agent already handles startup.
 
 **Unnotarized preview** for Apple silicon and Intel. The app has an ad hoc signature without a Developer ID signature or Apple notarization. macOS may block it. You can also review and build the source locally. See the test notes for coverage and power samples by version.
 
-[Setup guide](https://github.com/Exploreunive/SnipTouch/blob/v1.4.1/README.en.md) · [Performance and tests](https://github.com/Exploreunive/SnipTouch/blob/v1.4.1/PERFORMANCE.md#english)
+[Setup guide](https://github.com/Exploreunive/SnipTouch/blob/v1.4.2/README.en.md) · [Performance and tests](https://github.com/Exploreunive/SnipTouch/blob/v1.4.2/PERFORMANCE.md#english)
 
 ## 许可 · License
 
-[MITNA-1.0 · LICENSE](https://github.com/Exploreunive/SnipTouch/blob/v1.4.1/LICENSE) 允许一般用户独立使用。第 2 节排除 Anthropic、指定关联方及通过 Claude、Claude Code 和第三方转接模型处理本项目的用途，包括公司分析、训练和收费服务。Snipaste 单独发行并遵循其自身许可。
+[MITNA-1.0 · LICENSE](https://github.com/Exploreunive/SnipTouch/blob/v1.4.2/LICENSE) 允许一般用户独立使用。第 2 节排除 Anthropic、指定关联方及通过 Claude、Claude Code 和第三方转接模型处理本项目的用途，包括公司分析、训练和收费服务。Snipaste 单独发行并遵循其自身许可。
 
 The source-available terms allow independent use by ordinary users. Section 2 excludes Anthropic, covered affiliates and use of Claude or Claude Code, including via third-party routing for corporate analysis, training or paid services. Snipaste is separate and subject to its own license.

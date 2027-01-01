@@ -25,8 +25,16 @@ static CGEventRef intercept(CGEventTapProxy, CGEventType, CGEventRef, void *);
 @interface SnipTouch : NSObject <NSApplicationDelegate,NSMenuDelegate> {
 @public
     Gate gate;
-    CFMachPortRef passive,active;
-    CFRunLoopSourceRef passiveSource,activeSource;
+    CFMachPortRef active;
+    CFRunLoopSourceRef activeSource;
+    // Only the current press, until release or drag handoff.
+    CGEventRef savedDown;
+    unsigned dragPasses, gestureCancels, stablePresses, shortPairs, latePairs;
+    double lastShortPair, pairUntil;
+    id remainingFinger;
+    Point2 remainingOrigin;
+    bool provisional;
+    unsigned pairChecks, pairConfirmed, pairReturned;
     bool paused, snipAvailable;
     unsigned pairs,clicks,shots,errors,released,moved,held,missedUp,recovered,rejectedSource;
     unsigned modified,staleClicks,blockedClicks,touchClicks;
@@ -61,6 +69,7 @@ static CGEventRef intercept(CGEventTapProxy, CGEventType, CGEventRef, void *);
 -(BOOL)suspended;
 -(BOOL)canRequest;
 -(void)resetInput;
+-(void)forgetPress;
 -(void)checkRelease;
 -(void)holdTail;
 -(BOOL)consumeTail:(uint64_t)source type:(CGEventType)type;
@@ -89,7 +98,43 @@ static bool processFrame(SnipTouch *app,int count,Point2 *points,uint64_t device
         blockGesture(g);
         return false;
     }
-    return contactFrame(g,count,points,device,now);
+    if (app->lastShortPair && count==2) {
+        if (now>=app->lastShortPair && now-app->lastShortPair<=.035) app->latePairs++;
+        app->lastShortPair=0;
+    }
+    bool wasOwned=g->owned;
+    bool fire=contactFrame(g,count,points,device,now);
+    if (wasOwned && !g->owned) [app holdTail];
+    return fire;
+}
+// A firm click can temporarily end one touch. Keep a short-lived hint
+// only when the other contact is the same stationary finger on the same pad.
+// A new one-finger click never waits for an extra finger. No timers or polling.
+static void noteSplit(SnipTouch *app,NSEvent *event,NSTouch *one,uint64_t device,double now) {
+    Gate *g=&app->gate;
+    if (one && !g->blocked && !g->owned && !app->resting && g->reached &&
+        device==g->device && now>=g->lastFrame && !one.isResting) {
+        if (g->count==2 && now-g->lastFrame<=.055) {
+            NSSet *ended=[event touchesMatchingPhase:NSTouchPhaseEnded inView:nil];
+            NSTouch *end=ended.anyObject;
+            if (ended.count==1 && [end.device isEqual:one.device] &&
+                ![event touchesMatchingPhase:NSTouchPhaseCancelled inView:nil].count) {
+                int i=[app->identities[0] isEqual:one.identity]?0:1;
+                if ([app->identities[i] isEqual:one.identity] &&
+                    [app->identities[1-i] isEqual:end.identity]) {
+                    app->remainingFinger=one.identity;
+                    app->remainingOrigin=g->origin[i];
+                    app->pairUntil=fmin(now+.035,g->lastFrame+.055);
+                }
+            }
+        }
+        if (app->pairUntil && now<=app->pairUntil && [app->remainingFinger isEqual:one.identity]) {
+            NSPoint p=one.normalizedPosition;
+            if (dist2(app->remainingOrigin,(Point2){p.x,p.y})<=.000625) return;
+        }
+    }
+    app->pairUntil=0;
+    app->remainingFinger=nil;
 }
 static void sample(SnipTouch *app,CGEventRef e,NSEvent *native) {
     Gate *g=&app->gate;
@@ -105,6 +150,10 @@ static void sample(SnipTouch *app,CGEventRef e,NSEvent *native) {
     if (!count && !g->count) return;
     uint64_t device=count?[frame[0].device hash]:0;
     if (g->owned && count && g->downDevice!=device) return;
+    double now=nowTime();
+    if (g->mode==0 && (app->pairUntil || (count==1 && g->count==2))) {
+        noteSplit(app,native,count==1?frame[0]:nil,device,now);
+    }
     Point2 points[4]={{0}};
     bool invalid=false;
     if (count==wanted && !(g->blocked && g->device==device)) {
@@ -139,10 +188,16 @@ static void sample(SnipTouch *app,CGEventRef e,NSEvent *native) {
             if (end && [end.device hash]!=g->device) blockGesture(g);
         }
     }
-    bool wasOwned=g->owned;
-    bool fire=processFrame(app,count,points,device,nowTime());
-    if (wasOwned && !g->owned) [app holdTail];
+    bool returned=app->provisional && g->owned && !g->cancelled && g->count==1 &&
+                  count==2 && !app->resting && !invalid && device==g->downDevice;
+    bool fire=processFrame(app,count,points,device,now);
+    if (returned && g->owned && !g->blocked) {
+        app->provisional=false; app->pairConfirmed++;
+    }
     if (invalid || (light(g) && count && (app->resting || (CGEventGetFlags(e)&modifiers)))) blockGesture(g);
+    if (g->owned && g->blocked && !g->cancelled) {
+        g->cancelled=true; app->gestureCancels++;
+    }
     if (fire && [app canRequest]) {app->taps++; queueSnip(app);}
 }
 static bool disabled(CGEventType t) {
@@ -173,18 +228,30 @@ static CGEventRef observe(CGEventTapProxy proxy,CGEventType t,CGEventRef e,void 
                 [app resetInput]; app->errors++;
             }
         }
-    } else if (app->gate.count && !app->gate.blocked) {
-        if (t==kCGEventScrollWheel && app->gate.owned) return e;
-        if (t!=kCGEventScrollWheel || (CGEventGetIntegerValueField(e,kCGScrollWheelEventIsContinuous)
-            && !CGEventGetIntegerValueField(e,kCGScrollWheelEventMomentumPhase)))
-            blockGesture(&app->gate);
+    } else if ((app->gate.count && !app->gate.blocked) || (app->gate.owned && !app->gate.cancelled)) {
+        if (t==kCGEventScrollWheel) {
+            if (!CGEventGetIntegerValueField(e,kCGScrollWheelEventIsContinuous) ||
+                CGEventGetIntegerValueField(e,kCGScrollWheelEventMomentumPhase)) return e;
+            // MayBegin can arrive just from resting two fingers on the glass.
+            if ((app->gate.owned ||
+                 CGEventGetIntegerValueField(e,kCGScrollWheelEventScrollPhase)==kCGScrollPhaseMayBegin) &&
+                !CGEventGetIntegerValueField(e,kCGScrollWheelEventPointDeltaAxis1) &&
+                !CGEventGetIntegerValueField(e,kCGScrollWheelEventPointDeltaAxis2) &&
+                !CGEventGetDoubleValueField(e,kCGScrollWheelEventFixedPtDeltaAxis1) &&
+                !CGEventGetDoubleValueField(e,kCGScrollWheelEventFixedPtDeltaAxis2)) return e;
+        }
+        if (app->gate.owned && !app->gate.cancelled) {
+            app->gestureCancels++; app->gate.cancelled=true;
+        }
+        blockGesture(&app->gate);
     }
     return e;
 }
 static void finishClick(SnipTouch *app,Point2 p,double now) {
     Gate *g=&app->gate;
     if (!g->owned) return;
-    [app cancelRelease];
+    if (app->provisional) g->cancelled=true;
+    [app cancelRelease]; [app forgetPress];
     app->released++;
     if (releaseClick(g,p,now)) {
         queueSnip(app);
@@ -199,7 +266,7 @@ static bool canRecoverSecondDown(SnipTouch *app,Point2 point,double now,uint64_t
         (sender && matchesClick(app->clickNumber,sender)) || g->count!=needed(g) ||
         g->device!=g->downDevice || now-g->downTime<.055 || now-g->downTime>.48 ||
         !(dist2(g->cursor,point)<=81)) return false;
-    [app cancelRelease];
+    [app cancelRelease]; [app forgetPress];
     // No up arrived. A new physical down proves that the first press ended.
     // Use its original timestamp to avoid inventing a longer click interval.
     releaseClick(g,point,g->downTime);
@@ -211,10 +278,44 @@ static CGEventRef intercept(CGEventTapProxy proxy,CGEventType type,CGEventRef e,
     Gate *g=&app->gate;
     if (disabled(type)) { [app tapDisabled:type]; return e; }
     if (!e || app->paused) return e;
+    if (type!=kCGEventLeftMouseDown && type!=kCGEventLeftMouseUp && type!=kCGEventLeftMouseDragged)
+        return observe(proxy,type,e,context);
+    // If the missing contact never returns, restore the ordinary click.
+    bool restoreClick=type==kCGEventLeftMouseUp && app->provisional && g->owned &&
+                      !g->cancelled && matchesClick(app->clickNumber,clickNumberOf(e));
+    // Quartz delivers a down sent via this proxy before the returned drag.
+    // The event number only matches on down/up, not on the drag itself.
+    if ((type==kCGEventLeftMouseDragged || restoreClick) && app->savedDown && (g->owned || app->tail) &&
+        CGEventGetIntegerValueField(e,kCGEventSourceUnixProcessID)<=0) {
+        CGPoint point=CGEventGetLocation(e);
+        if (!restoreClick && dist2(g->cursor,(Point2){point.x,point.y})<4.) return NULL;
+        CGEventRef down=app->savedDown; app->savedDown=NULL;
+        [app cancelRelease];
+        g->owned=false; g->cancelled=true; app->tail=false;
+        app->provisional=false; blockGesture(g);
+        if (restoreClick) app->pairReturned++; else app->dragPasses++;
+        CGEventTapPostEvent(proxy,down);
+        CFRelease(down);
+        return e;
+    }
     if (app->tail && CGEventGetIntegerValueField(e,kCGEventSourceUnixProcessID)<=0 &&
         [app consumeTail:clickNumberOf(e) type:type]) return NULL;
     if (type==kCGEventLeftMouseDown) {
-        if (!g->owned && g->count!=needed(g)) return e;
+        bool provisional=false;
+        if (app->pairUntil) {
+            provisional=!g->owned && g->mode==0 && g->count==1 && nowTime()<=app->pairUntil &&
+                CGEventGetIntegerValueField(e,kCGMouseEventSubtype)==NSEventSubtypeTouch;
+            app->pairUntil=0; app->remainingFinger=nil;
+        }
+        if (!g->owned && g->count!=needed(g) && !provisional) {
+            // Never delay a single-finger click to wait for a second finger.
+            if (g->mode==0 && g->count<2 &&
+                CGEventGetIntegerValueField(e,kCGMouseEventSubtype)==NSEventSubtypeTouch &&
+                CGEventGetIntegerValueField(e,kCGEventSourceUnixProcessID)<=0) {
+                app->shortPairs++; app->lastShortPair=nowTime();
+            }
+            return e;
+        }
         if (!g->owned && (g->blocked || app->resting || app->busy)) {app->blockedClicks++;return e;}
         if (CGEventGetIntegerValueField(e,kCGEventSourceUnixProcessID)>0) return e;
         double now=nowTime();
@@ -223,18 +324,27 @@ static CGEventRef intercept(CGEventTapProxy proxy,CGEventType type,CGEventRef e,
             if (src && matchesClick(app->clickNumber,src)) return e;
             CGPoint q=CGEventGetLocation(e);
             if (!canRecoverSecondDown(app,(Point2){q.x,q.y},now,src,CGEventGetFlags(e))) {
-                [app cancelRelease]; g->owned=false; app->missedUp++;
+                [app cancelRelease]; [app forgetPress]; g->owned=false; app->missedUp++;
                 blockGesture(g); return e;
             }
         }
-        if (!eligible(g,now) || ![app canRequest]) {app->staleClicks++;return e;}
+        if (![app canRequest]) return e;
         if (CGEventGetFlags(e)&modifiers) {app->modified++;return e;}
         uint64_t sender=clickNumberOf(e);
         int64_t subtype=CGEventGetIntegerValueField(e,kCGMouseEventSubtype);
         if (!acceptClickSubtype(subtype)) {app->rejectedSource++;return e;}
-        if (subtype==NSEventSubtypeTouch) app->touchClicks++;
+        bool touch=subtype==NSEventSubtypeTouch;
+        if (g->repeatArmed && (!touch || !sender || sender==app->clickNumber)) return e;
         CGPoint p=CGEventGetLocation(e);
-        if (!acquireClick(g,(Point2){p.x,p.y},now,true,false,true)) return e;
+        if (!acquirePress(g,(Point2){p.x,p.y},now,touch,provisional)) {app->staleClicks++;return e;}
+        app->savedDown=CGEventCreateCopy(e);
+        if (!app->savedDown) {g->owned=false; blockGesture(g); return e;}
+        app->provisional=provisional;
+        if (provisional) app->pairChecks++;
+        if (touch) {
+            app->touchClicks++;
+            if (g->mode==0 && now-g->lastFrame>=.135) app->stablePresses++;
+        }
         app->clickNumber=sender;
         app->clicks++;
         [app armRelease];
@@ -368,16 +478,21 @@ static NSString *displayMode(unsigned index, BOOL zh) {
                               DISPATCH_TIME_FOREVER,15*NSEC_PER_MSEC);
     dispatch_resume(_releaseTimer);
 }
+-(void)forgetPress {
+    provisional=false;
+    if (savedDown) {CFRelease(savedDown); savedDown=NULL;}
+}
+-(void)dealloc { if (savedDown) CFRelease(savedDown); }
 -(void)holdTail {
     [self cancelRelease]; gate.owned=false;
     tail=true; tailNumber=clickNumber; missedUp++;
 }
 -(BOOL)consumeTail:(uint64_t)source type:(CGEventType)type {
     if (!tail) return NO;
-    if (type==kCGEventLeftMouseDown) { tail=false; return NO; }
+    if (type==kCGEventLeftMouseDown) { tail=false; [self forgetPress]; return NO; }
     if (!matchesClick(tailNumber,source)) return NO;
     if (type==kCGEventLeftMouseDragged) return YES;
-    tail=false;
+    tail=false; [self forgetPress];
     return type==kCGEventLeftMouseUp;
 }
 -(void)checkRelease {
@@ -405,7 +520,8 @@ static NSString *displayMode(unsigned index, BOOL zh) {
 }
 -(void)resetInput {
     generation++;
-    [self cancelRelease];
+    [self cancelRelease]; [self forgetPress]; lastShortPair=0;
+    pairUntil=0; remainingFinger=nil;
     gate=(Gate){.mode=gate.mode};
     for (int i=0;i<4;i++) identities[i]=nil;
     resting=false; clickNumber=0;
@@ -434,16 +550,14 @@ static NSString *displayMode(unsigned index, BOOL zh) {
     [self cancelRetry];
     [self resetInput];
     removeTap(&active,&activeSource);
-    removeTap(&passive,&passiveSource);
 }
 -(void)tapDisabled:(CGEventType)type {
     [self resetInput];
     if (type==kCGEventTapDisabledByUserInput) paused=true;
     else timeouts++;
-    if (!active && !passive) return;
+    if (!active) return;
     if (![self suspended] && snipAvailable) {
         if (active && CFMachPortIsValid(active)) CGEventTapEnable(active,true);
-        if (passive && CFMachPortIsValid(passive)) CGEventTapEnable(passive,true);
     }
     uint64_t token=generation;
     dispatch_async(dispatch_get_main_queue(),^{ if (self->generation==token) [self update]; });
@@ -451,7 +565,7 @@ static NSString *displayMode(unsigned index, BOOL zh) {
 -(void)refresh {
     bool trusted=AXIsProcessTrusted();
     if (_setup.visible) [_setup refreshWithTrusted:trusted snipaste:snipAvailable];
-    bool ready=connected(active) && (light(&gate) || connected(passive));
+    bool ready=connected(active);
     NSString *label=paused?STText(@"已暂停",@"Paused"):!trusted?STText(@"等待系统授权",@"Waiting for permission"):!snipAvailable?(target?STText(@"未通过 Snipaste 身份检查",@"Snipaste identity check failed"):STText(@"等待 Snipaste 启动",@"Waiting for Snipaste")):
         !ready?STText(@"未连接，点按下方重新检查",@"Disconnected. Recheck below."):busy && _stalled && !_commandTimer?
         STText(@"Snipaste 没有响应，请检查应用",@"Snipaste is not responding"):displayMode(gate.mode,menuInChinese());
@@ -498,7 +612,7 @@ static NSString *displayMode(unsigned index, BOOL zh) {
     if (!snipAvailable || !AXIsProcessTrusted()) {
         [self shutdown];
         if (pid && !snipAvailable) [self scheduleRetry];
-    } else if (!connected(active) || (!light(&gate) && !connected(passive))) {
+    } else if (!connected(active)) {
         [self shutdown];
         CGEventMask watches=NSEventMaskGesture|NSEventMaskMagnify|NSEventMaskSwipe|NSEventMaskRotate|NSEventMaskScrollWheel;
         CGEventMask clicksMask=NSEventMaskLeftMouseDown|NSEventMaskLeftMouseDragged|NSEventMaskLeftMouseUp;
@@ -508,8 +622,8 @@ static NSString *displayMode(unsigned index, BOOL zh) {
             if (gate.mode==3) watches|=NSEventMaskSmartMagnify;
             ok=installTap(&active,&activeSource,watches,observe,(__bridge void *)self,gate.mode!=3);
         } else {
-            ok=installTap(&passive,&passiveSource,watches,observe,(__bridge void *)self,true) &&
-               installTap(&active,&activeSource,clicksMask,intercept,(__bridge void *)self,false);
+            // One FIFO for touch frames and presses preserves delivery order.
+            ok=installTap(&active,&activeSource,watches|clicksMask,intercept,(__bridge void *)self,false);
         }
         if (!ok) {
             [self shutdown]; [self scheduleRetry];
@@ -680,11 +794,13 @@ static char workspaceContext;
     dispatch_source_set_event_handler(self.statsSource,^{
         SnipTouch *s=weakSelf;
         if (!s) return;
-        NSString *info=[NSString stringWithFormat:@"trusted=%d active=%d passive=%d snipaste=%d paused=%d pairs=%u matched=%u requests=%u errors=%u released=%u moved=%u held=%u noUp=%u recovered=%u sourceSkipped=%u pending=%d busy=%d timeout=%u timer=%d retry=%d mode=%u taps=%u smart=%u icon=%d\n",
-           AXIsProcessTrusted(),connected(s->active),connected(s->passive),s->snipAvailable,s->paused,s->pairs,s->clicks,s->shots,s->errors,
+        NSString *info=[NSString stringWithFormat:@"trusted=%d active=%d snipaste=%d paused=%d pairs=%u matched=%u requests=%u errors=%u released=%u moved=%u held=%u noUp=%u recovered=%u sourceSkipped=%u pending=%d busy=%d timeout=%u timer=%d retry=%d mode=%u taps=%u smart=%u icon=%d\n",
+           AXIsProcessTrusted(),connected(s->active),s->snipAvailable,s->paused,s->pairs,s->clicks,s->shots,s->errors,
            s->released,s->moved,s->held,s->missedUp,s->recovered,s->rejectedSource,s->gate.owned,s->busy,s->timeouts,!!s.releaseTimer,!!s.retryTimer,s->gate.mode,s->taps,s->smart,s.item.visible];
-        info=[info stringByAppendingFormat:@"touchClicks=%u modified=%u staleClicks=%u blockedClicks=%u\n",
-              s->touchClicks,s->modified,s->staleClicks,s->blockedClicks];
+        info=[info stringByAppendingFormat:@"touchClicks=%u modified=%u staleClicks=%u blockedClicks=%u dragPasses=%u gestureCancels=%u stablePresses=%u shortPairs=%u latePairs=%u\n",
+              s->touchClicks,s->modified,s->staleClicks,s->blockedClicks,s->dragPasses,s->gestureCancels,s->stablePresses,s->shortPairs,s->latePairs];
+        info=[info stringByAppendingFormat:@"pairChecks=%u pairConfirmed=%u pairReturned=%u\n",
+              s->pairChecks,s->pairConfirmed,s->pairReturned];
         NSString *path=[NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"SnipTouch-%d.status",getpid()]];
         [info writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     });

@@ -15,10 +15,10 @@ int main(void) {
         [s changed:[NSNotification notificationWithName:NSWorkspaceWillSleepNotification object:nil]];
         [s changed:[NSNotification notificationWithName:NSWorkspaceSessionDidResignActiveNotification object:nil]];
         [s changed:[NSNotification notificationWithName:NSWorkspaceDidWakeNotification object:nil]];
-        assert([s suspended]); assert(!s->passive && !s->active);
+        assert([s suspended]); assert(!s->active);
         s->paused=true;
         [s changed:[NSNotification notificationWithName:NSWorkspaceSessionDidBecomeActiveNotification object:nil]];
-        assert(!s->passive && !s->active);
+        assert(!s->active);
         assert([s suspended]);
         s->paused=false;
         assert(![s suspended]);

@@ -9,7 +9,7 @@ typedef struct {
     Point2 origin[4], cursor, pairOrigin, downOrigin;
     int count;
     unsigned mode;
-    bool blocked, owned, cancelled, reached;
+    bool blocked, owned, cancelled, reached, touchPress, repeatArmed;
     double lastFrame, downTime, lastShot, startTime, firstTime;
     uint64_t device, downDevice, firstDevice;
 } Gate;
@@ -33,8 +33,11 @@ static inline void expireClick(Gate *g,double now) {
         blockGesture(g);
     }
 }
+static inline bool readyForStroke(const Gate *g,double now,bool touch) {
+    return g->lastShot==0 || now-g->lastShot>(g->mode==0 && touch ? .25 : .48);
+}
 static inline bool cooled(const Gate *g,double now) {
-    return g->lastShot==0 || now-g->lastShot>0.48;
+    return readyForStroke(g,now,g->touchPress);
 }
 // Position independent of the order of fingers reported in two separate taps.
 static inline Point2 anchor(const Gate *g) {
@@ -62,9 +65,17 @@ static inline bool contactFrame(Gate *g,int count,const Point2 *points,uint64_t 
         g->blocked=g->cancelled=true; g->firstTime=0;
         return false;
     }
+    const int wanted=needed(g);
+    // Most frames are a moving pointer or an already recognized scroll.
+    // Still observe every change of count/device, release and held click.
+    if (!g->owned && count>0 && count==g->count && device==g->device &&
+        (g->blocked || count<wanted)) {
+        g->lastFrame=now;
+        if (g->blocked) g->firstTime=0;
+        return false;
+    }
     expireClick(g,now);
     if (g->owned && count && device!=g->downDevice) return false;
-    const int wanted=needed(g);
     if (!count) {
         bool fire=false;
         if (light(g) && g->count) {
@@ -72,11 +83,11 @@ static inline bool contactFrame(Gate *g,int count,const Point2 *points,uint64_t 
                 fire=completeStroke(g,now,g->device,anchor(g));
             else g->firstTime=0;
         }
-        g->count=0; g->blocked=g->reached=false; g->device=0; g->lastFrame=now;
+        g->count=0; g->blocked=g->reached=g->repeatArmed=false; g->device=0; g->lastFrame=now;
         return fire;
     }
     if (g->count && g->device!=device) {
-        g->count=0; g->blocked=g->reached=false; g->firstTime=0;
+        g->count=0; g->blocked=g->reached=g->repeatArmed=false; g->firstTime=0;
     }
     if (!g->count) g->startTime=now;
     if (count>wanted || (count==wanted && g->count>wanted)) g->blocked=true;
@@ -98,18 +109,30 @@ static inline void contacts(Gate *g,int count,Point2 a,Point2 b,uint64_t device,
     Point2 points[4]={a,b};
     contactFrame(g,count,points,device,now);
 }
-static inline bool eligible(const Gate *g,double now) {
-    if (light(g) || g->mode>=12 || g->count!=needed(g) || g->blocked || g->owned ||
-        !isfinite(now) || now<g->lastFrame || !cooled(g,now)) return false;
+// A stationary trackpad can stop reporting frames before the mechanical click.
+// Only extend the window for a confirmed touch click with live, unmoved contacts.
+static inline bool eligiblePress(const Gate *g,double now,bool touch,bool provisional) {
+    if (light(g) || g->mode>=12 || g->blocked || g->owned ||
+        !isfinite(now) || now<g->lastFrame) return false;
+    if (provisional) {
+        if (g->mode!=0 || !touch || g->count!=1 || !g->reached) return false;
+    } else if (g->count!=needed(g)) return false;
+    if (!readyForStroke(g,now,touch) || (g->repeatArmed && !touch)) return false;
+    if (g->mode==0 && touch && g->reached) return now-g->lastFrame<=1.20;
     return now-g->lastFrame<.135 ||
         (twice(g) && g->firstTime>0 && now-g->firstTime<.48 && g->device==g->firstDevice);
 }
-static inline bool acquireClick(Gate *g,Point2 p,double now,bool deviceOK,bool modifiers,bool running) {
-    if (!eligible(g,now) || !deviceOK || modifiers || !running ||
+static inline bool eligible(const Gate *g,double now) { return eligiblePress(g,now,false,false); }
+static inline bool acquirePress(Gate *g,Point2 p,double now,bool touch,bool provisional) {
+    if (!eligiblePress(g,now,touch,provisional) ||
         !isfinite(p.x) || !isfinite(p.y)) return false;
+    g->touchPress=touch;
     g->cursor=p; g->owned=true; g->cancelled=false; g->downTime=now;
     g->downDevice=g->device; g->downOrigin=anchor(g);
     return true;
+}
+static inline bool acquireClick(Gate *g,Point2 p,double now,bool deviceOK,bool modifiers,bool running) {
+    return deviceOK && !modifiers && running && acquirePress(g,p,now,false,false);
 }
 static inline void checkMovement(Gate *g,Point2 p) {
     if (g->owned && !(dist2(g->cursor,p)<=81)) g->cancelled=true;
@@ -121,6 +144,8 @@ static inline bool releaseClick(Gate *g,Point2 p,double now) {
     g->owned=false;
     bool fire=completed && completeStroke(g,now,g->downDevice,g->downOrigin);
     if (!completed) g->firstTime=0;
-    if (g->count && (fire || !completed || !twice(g))) g->blocked=true;
+    g->repeatArmed=fire && g->mode==0 && g->touchPress && g->count==2 &&
+                   g->reached && !g->blocked && g->device==g->downDevice;
+    if (g->count && !g->repeatArmed && (fire || !completed || !twice(g))) g->blocked=true;
     return fire;
 }

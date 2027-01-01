@@ -2,6 +2,14 @@
 
 [简体中文](README.md) · [English measurements](#english) · [English guide](README.en.md)
 
+## 1.4.2 默认双指按压
+
+实机快速按压时，系统有时会短暂报告从两指变成一指，再恢复成两指。新版本只在按下前 55 毫秒内有稳定双指、其中一指刚结束不超过 35 毫秒、另一指身份和位置一致时保留这次点击。松开前必须在同一设备再次看到双指。没有新增周期性定时器。手势和按压事件共用一个监听器。
+
+- [按压测试](PressTests.m) 的 130 项检查通过，覆盖暂时丢指、单指点击、滚动、捏合、拖拽交接、重复按压和丢失松开。拖动位移达到 2 个屏幕点时交还原按下事件，极小的位移仍可能被视为点击。静态分析、地址和未定义行为检查、1,000 万步模拟压力测试均通过。
+- [模拟基准](GestureBench.c) 用同一份脚本、同一编译选项交替测试 1.4.1 与 1.4.2，每版三组，每组七轮，每轮 2,820 万个事件。每组的中位数分别为 2.98、2.91、2.88 和 2.50、2.51、2.46 纳秒/事件。这里只测 C 语言手势判断与回放循环，不包括 AppKit 触点解析、临时丢指确认、窗口系统、Snipaste 或电池消耗。
+- 终止进程后，测试机已有的登录任务自动重新启动应用。权限、默认手势和监听都正常。未测试整机重启。实机测试覆盖范围有限，不承诺每次均能触发。安装包不附带外部登录任务。
+
 ## 1.4.1 测了什么
 
 在 Apple M4、macOS 27.2 上用 Clang 的 `-O2` 构建。对默认按压模式的手势判断逻辑连续运行五轮，每轮生成 1,000 万步模拟事件，另做 1,000 轮异常接触与丢失松开事件测试。五轮耗时依次为 0.11、0.11、0.10、0.10、0.10 秒，**中位数 0.10 秒，断言失败 0 次**。每轮使用同一种子，重复测量用于观察耗时。该测试不经过真实触控板、窗口系统或 Snipaste，无法表示实际截图延迟。
@@ -14,10 +22,18 @@
 
 1.4.1 在已授权的 Mac 上实测了双指按压一次。60 秒内发起 9 次 Snipaste 调用，计数器未报告命令错误或事件监听超时。该数字统计调用，不统计保存的图片。另行配置的 launchd 登录任务在进程收到终止信号后自动恢复，权限和手势监听正常。未进行整机重启测试，标准安装包不附带此任务。
 
-CPU 按单核计，内存为采样结束时进程的物理占用。功率根据 macOS 进程能量计数之差除以采样时长计算，不含 Snipaste 进程或整机其他负载。数据不能换算成电池续航，也不能代表 1.4.1 长期占用。
+CPU 按单核计，内存为采样结束时进程的物理占用。功率根据 macOS 进程能量计数之差除以采样时长计算，不含 Snipaste 进程或整机其他负载。数据不能换算成电池续航，也不能代表长期占用。1.4.2 的连续三段交互测试在打开过设置窗口的同一进程进行。新旧版本的静置样本各测一次，时间和系统负载不同，差值不足以确定改动对功耗的影响。
 
 | 版本及场景 | 时长 | CPU | 内存 | 空闲唤醒 | 磁盘写入 | 进程估计功率 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.4.2 稳定后静置，手势计数未变 | 30 秒 | 0.105% | 13.8 MiB | 2 | 0 B | 1.15 mW |
+| 1.4.2 自动恢复后首段，手势计数未变 | 30 秒 | 0.154% | 13.5 MiB | 28 | 0 B | 0.95 mW |
+| 1.4.2 恢复后第二段，调用 2 次 | 30 秒 | 0.370% | 13.8 MiB | 2 | 0 B | 2.73 mW |
+| 1.4.2 恢复后第三段，调用 3 次 | 30 秒 | 0.277% | 13.8 MiB | 1 | 0 B | 1.96 mW |
+| 1.4.2 交互使用，调用 7 次 | 30 秒 | 0.719% | 29.4 MiB | 0 | 20 KiB | 5.92 mW |
+| 1.4.2 交互使用，调用 2 次 | 30 秒 | 0.339% | 29.4 MiB | 0 | 0 B | 2.77 mW |
+| 1.4.2 交互使用，调用 3 次 | 30 秒 | 0.312% | 29.3 MiB | 0 | 0 B | 2.50 mW |
+| 1.4.1 手势计数未变 | 30 秒 | 0.054% | 22.5 MiB | 1 | 0 B | 0.34 mW |
 | 1.4.1 交互使用，调用 9 次 | 60 秒 | 0.315% | 13.3 MiB | 0 | 16 KiB | 3.21 mW |
 | 1.3 启动后首段 | 45 秒 | 0.993% | 22.5 MiB | 116 | 0 B | 6.66 mW |
 | 1.3 随后三段，未识别到手势 | 3 × 20 秒 | 0.066% | 22.5 MiB | 合计 1 | 0 B | 0.68 mW |
@@ -25,6 +41,14 @@ CPU 按单核计，内存为采样结束时进程的物理占用。功率根据 
 | 1.2 混合手势，触发两次 | 35 秒 | 0.752% | 14.0 MiB | — | — | — |
 
 ## English
+
+### Default two-finger click in 1.4.2
+
+During a quick press, the system sometimes reports two touches, briefly shows one and then reports both again. The default preset can hold a click when the pair was stable within 55 ms, one contact ended within 35 ms and the remaining finger kept its identity and position. Both contacts must return on the same device before release. Clicks and gestures share one event tap. This change adds no periodic timer.
+
+- All 130 [press checks](PressTests.m) passed, including temporary contact loss, ordinary single clicks, scrolling, pinching, drag handoff, repeated presses and missing releases. A drag of two screen points returns the original press to the window. Smaller movements may look like clicks. Static analysis, AddressSanitizer, UndefinedBehaviorSanitizer and a 10-million-step stress test passed.
+- The [synthetic benchmark](GestureBench.c) alternated builds using identical drivers and flags. Each version ran three groups of seven trials with 28.2 million events per trial. Group medians were 2.98, 2.91 and 2.88 ns/event for 1.4.1 and 2.50, 2.51 and 2.46 for 1.4.2. These timings cover the C decision logic and replay loop only. They exclude AppKit parsing, temporary contact recovery, the window server, Snipaste and battery usage.
+- After process termination, a separately configured login agent relaunched the app with permission, the default gesture and monitoring intact. A full reboot was not tested. Limited hardware testing cannot guarantee recognition on every press. The disk image does not install that agent.
 
 ### What the 1.4.1 test measures
 
@@ -38,10 +62,18 @@ On an Apple M4 with macOS 27.2 and Clang `-O2`, five runs of the default click l
 
 The 1.4.1 two-finger click test on an authorized Mac launched the Snipaste command nine times in 60 seconds. Counters showed no command errors or event tap timeouts. The count tracks launches, not saved images. A separate launchd job successfully recovered the app after a termination signal with permission and gesture monitoring active. A full Mac restart was not tested. The standard download does not include that job.
 
-CPU is expressed as a percentage of one core. Footprint is the process’s physical memory at the end of the sample. Estimated power uses the change in the macOS task energy counter divided by elapsed time. It excludes Snipaste and other system loads. These short historical samples cannot predict battery life or sustained 1.4.1 usage.
+CPU is expressed as a percentage of one core. Footprint is the process’s physical memory at the end of the sample. Estimated power uses the change in the macOS task energy counter divided by elapsed time. It excludes Snipaste and other system loads. These short historical samples cannot predict battery life or sustained usage. The three consecutive interactive 1.4.2 samples used one process after opening the setup window. The settled samples for each version were taken once at different times with different system loads, so the difference cannot be attributed to this code change.
 
 | Version and workload | Duration | CPU | Footprint | Idle wakeups | Writes | Estimated task power |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.4.2 settled, unchanged counts | 30 s | 0.105% | 13.8 MiB | 2 | 0 B | 1.15 mW |
+| 1.4.2 first interval after relaunch, unchanged counts | 30 s | 0.154% | 13.5 MiB | 28 | 0 B | 0.95 mW |
+| 1.4.2 second interval after relaunch, two launches | 30 s | 0.370% | 13.8 MiB | 2 | 0 B | 2.73 mW |
+| 1.4.2 third interval after relaunch, three launches | 30 s | 0.277% | 13.8 MiB | 1 | 0 B | 1.96 mW |
+| 1.4.2 interactive, seven launches | 30 s | 0.719% | 29.4 MiB | 0 | 20 KiB | 5.92 mW |
+| 1.4.2 interactive, two launches | 30 s | 0.339% | 29.4 MiB | 0 | 0 B | 2.77 mW |
+| 1.4.2 interactive, three launches | 30 s | 0.312% | 29.3 MiB | 0 | 0 B | 2.50 mW |
+| 1.4.1 unchanged counts | 30 s | 0.054% | 22.5 MiB | 1 | 0 B | 0.34 mW |
 | 1.4.1 interactive use, nine launches | 60 s | 0.315% | 13.3 MiB | 0 | 16 KiB | 3.21 mW |
 | 1.3 initial interval | 45 s | 0.993% | 22.5 MiB | 116 | 0 B | 6.66 mW |
 | 1.3 next three intervals, no recognized gestures | 3 × 20 s | 0.066% | 22.5 MiB | 1 total | 0 B | 0.68 mW |
@@ -57,6 +89,7 @@ Run in the project root on a Mac. The last three commands require one installed 
 ```sh
 ./build.sh
 ./audit.sh
+xcrun clang -std=c11 -O2 GestureBench.c -o build/GestureBench && build/GestureBench
 for i in 1 2 3 4 5; do /usr/bin/time -p build/StressTests; done
 ./status.sh
 ./build/impact "$(pgrep -x -u "$(id -u)" SnipTouch)" 60
