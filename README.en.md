@@ -7,6 +7,12 @@ SnipTouch is an independent macOS menu bar utility. It recognizes one gesture of
 
 Version 1.4.3 keeps the existing gesture rules. Once connected, SnipTouch stops observing the list of running apps and watches for Snipaste to quit. It then waits for Snipaste to launch again. Monitoring stops while paused or asleep and resumes with a fresh check.
 
+## Two-finger click test in 1.4.3
+
+The tester saw the Snipaste selection overlay on every two-finger click in this session (**100% reported success**). During a 45-second sample with pauses between clicks, SnipTouch recognized 6 clicks and launched the capture command 6 times.
+
+SnipTouch averaged **0.79% of one CPU core** and **3.19 mW** of estimated process power. Its memory footprint ranged from **13.77 to 13.88 MiB**. In a separate 60-second idle test, estimated process power averaged **0.018 mW**. [See the measurements and limitations](docs/PERFORMANCE.md#english).
+
 ## Take your first screenshot
 
 Requires macOS 13 or later and a built-in Mac trackpad or Apple Magic Trackpad. The download includes Apple silicon and Intel builds. See [test coverage](docs/PERFORMANCE.md#english) for hardware limitations.

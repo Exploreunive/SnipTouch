@@ -11,7 +11,9 @@
 
 **未公证预览版**。包含 Apple 芯片及 Intel 架构，采用临时签名。没有 Developer ID 签名或 Apple 公证，macOS 可能拦截。你也可以审阅随附源码后在本机编译。实机覆盖范围和各版本功耗样本已逐项标明。
 
-[安装与使用](https://github.com/Exploreunive/SnipTouch/blob/v1.4.3/README.md) · [性能与验证](https://github.com/Exploreunive/SnipTouch/blob/v1.4.3/docs/PERFORMANCE.md)
+**双指按压实测**　本轮测试中，测试者每次双指按压都看到了 Snipaste 选区（自报成功率 **100%**）。约 45 秒的采样包含按压和间歇，SnipTouch 识别了 6 次按压，6 次都成功启动了截图命令。同期 SnipTouch 平均占用单核 CPU 的 0.79%，进程估算功率平均为 3.19 mW，内存占用为 13.77–13.88 MiB。另一次 60 秒静置测试中，进程估算功率平均为 0.018 mW。
+
+[安装与使用](https://github.com/Exploreunive/SnipTouch/blob/v1.4.3/README.md) · [性能与验证](https://github.com/Exploreunive/SnipTouch/blob/main/docs/PERFORMANCE.md)
 
 ## English
 
@@ -26,7 +28,9 @@ Version 1.4.3 keeps the existing rules for two-finger clicks, scrolling and drag
 
 **Unnotarized preview** for Apple silicon and Intel. The app has an ad hoc signature without a Developer ID signature or Apple notarization. macOS may block it. You can also review and build the source locally. See the test notes for coverage and power samples by version.
 
-[Setup guide](https://github.com/Exploreunive/SnipTouch/blob/v1.4.3/README.en.md) · [Performance and tests](https://github.com/Exploreunive/SnipTouch/blob/v1.4.3/docs/PERFORMANCE.md#english)
+**Two-finger click test** — The tester saw the Snipaste selection overlay on every two-finger click in this session (**100% reported success**). During a 45-second sample with pauses between clicks, SnipTouch recognized 6 clicks and launched the capture command 6 times. SnipTouch averaged 0.79% of one CPU core and 3.19 mW of estimated process power. Its memory footprint ranged from 13.77 to 13.88 MiB. In a separate 60-second idle test, estimated process power averaged 0.018 mW.
+
+[Setup guide](https://github.com/Exploreunive/SnipTouch/blob/v1.4.3/README.en.md) · [Performance and tests](https://github.com/Exploreunive/SnipTouch/blob/main/docs/PERFORMANCE.md#english)
 
 ## 许可 · License
 

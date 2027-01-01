@@ -2,6 +2,21 @@
 
 [简体中文](../README.md) · [English measurements](#english) · [English guide](../README.en.md)
 
+## 1.4.3 双指按压实测
+
+一名测试者使用默认的双指按压一次手势，反馈每次都弹出了 Snipaste 选区（本轮自报成功率 **100%**）。测试没有独立记录实际按压总数，程序计数也无法反映未识别的动作，因此无法用下表计算所有按压的识别率。
+
+| SnipTouch 计数器 | 采样前累计 | 采样后累计 | 本轮新增 |
+| --- | ---: | ---: | ---: |
+| 识别到按压并正常松开 | 8 | 14 | **6** |
+| 成功启动 Snipaste 截图命令 | 8 | 14 | **6** |
+| 其中，等待第二个触点恢复后确认 | 6 | 11 | 5 |
+| 命令错误 / 事件监听超时 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+本轮 6 次识别中，有 5 次在按下时短暂缺少一个触点。触控板随后再次报告两个触点，SnipTouch 才确认这次按压。命令启动计数只记录系统成功启动 `snip` 的次数。选区是否出现由测试者观察，测试未统计保存的图片。
+
+**操作期间的资源占用**　45.19 秒内包含按压和间歇。SnipTouch 平均占用单核 CPU 的 **0.79%**，进程估算功率平均为 **3.19 mW**。按约 1 秒分段，最高单段均值分别为 1.64% 和 9.06 mW。各次采样的物理内存占用为 13.77–13.88 MiB。采样期间读取了两次状态计数。功率仅覆盖 SnipTouch 进程，不含 Snipaste 和其他系统负载，无法据此推算单次截图耗电量或电池续航。
+
 ## 1.4.3 后台监听
 
 Snipaste 运行时，[进程监听模块](../Sources/SnipTouch/TargetMonitor.m)确认退出通知已经就绪，再取消对运行中应用列表的观察。Snipaste 退出后恢复观察，等它下次启动。暂停和睡眠期间停止这两项观察。手势阈值、丢指确认、滚动和拖动的判断代码与 1.4.2 相同。
@@ -35,6 +50,7 @@ CPU 按单核计，内存为采样结束时进程的物理占用。功率根据 
 
 | 版本及场景 | 时长 | CPU | 内存 | 空闲唤醒 | 磁盘写入 | 进程估计功率 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.4.3 双指按压，启动 6 次截图命令 | 45.19 秒 | 0.79% | 13.84 MiB | 2 | 8 KiB | 3.19 mW |
 | 1.4.3 单独静置，手势计数未变 | 60 秒 | 0.002% | 12.6 MiB | 0 | 0 B | 0.018 mW |
 | 1.4.3 后台程序启动和退出 | 60 秒 | 0.0066% | 12.6 MiB | 1 | 0 B | 0.047 mW |
 | 1.4.2 后台程序启动和退出 | 60 秒 | 0.0112% | 23.1 MiB | 0 | 0 B | 0.046 mW |
@@ -54,6 +70,21 @@ CPU 按单核计，内存为采样结束时进程的物理占用。功率根据 
 | 1.2 混合手势，触发两次 | 35 秒 | 0.752% | 14.0 MiB | — | — | — |
 
 ## English
+
+### Two-finger click test in 1.4.3
+
+One tester used the default single two-finger click and reported seeing the Snipaste selection overlay every time (**100% reported success** in this session). There was no independent count of physical clicks. Missed gestures do not appear in the counters, so the table cannot establish the recognition rate across all attempts.
+
+| SnipTouch counter | Before sample | After sample | Change |
+| --- | ---: | ---: | ---: |
+| Recognized clicks with a normal release | 8 | 14 | **6** |
+| Successful launches of the Snipaste capture command | 8 | 14 | **6** |
+| Of those clicks, confirmed after the second contact returned | 6 | 11 | 5 |
+| Command errors / event tap timeouts | 0 / 0 | 0 / 0 | 0 / 0 |
+
+For 5 of the 6 recognized clicks, the trackpad briefly reported only one contact at press time. SnipTouch confirmed the click once the trackpad reported both contacts again. The launch counter records each successful start of the `snip` command. The tester checked for the overlay visually. The test did not count saved images.
+
+**Resource use during the test** — The 45.19-second sample included clicks and pauses. SnipTouch averaged **0.79% of one CPU core** and **3.19 mW** of estimated process power. The highest averages over roughly one-second intervals were 1.64% and 9.06 mW, respectively. Physical memory footprint ranged from 13.77 to 13.88 MiB. The test queried the status counters twice during sampling. Power estimates cover SnipTouch alone, excluding Snipaste and other system loads. They cannot predict energy per screenshot or battery life.
 
 ### Background monitoring in 1.4.3
 
@@ -88,6 +119,7 @@ CPU is expressed as a percentage of one core. Footprint is the process’s physi
 
 | Version and workload | Duration | CPU | Footprint | Idle wakeups | Writes | Estimated task power |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.4.3 two-finger clicks, six command launches | 45.19 s | 0.79% | 13.84 MiB | 2 | 8 KiB | 3.19 mW |
 | 1.4.3 separate idle test, unchanged counts | 60 s | 0.002% | 12.6 MiB | 0 | 0 B | 0.018 mW |
 | 1.4.3 background app launches and exits | 60 s | 0.0066% | 12.6 MiB | 1 | 0 B | 0.047 mW |
 | 1.4.2 background app launches and exits | 60 s | 0.0112% | 23.1 MiB | 0 | 0 B | 0.046 mW |
