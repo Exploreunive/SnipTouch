@@ -10,6 +10,11 @@
 @end
 int main(void) {
   @autoreleasepool {
+    assert(acceptClickSubtype(NSEventSubtypeTouch));
+    assert(acceptClickSubtype(kCGEventMouseSubtypeDefault));
+    assert(!acceptClickSubtype(kCGEventMouseSubtypeTabletPoint));
+    assert(!acceptClickSubtype(kCGEventMouseSubtypeTabletProximity));
+    assert(!acceptClickSubtype(99));
     MouseTest *s=[MouseTest new];
     s->snipAvailable=true;
     s->gate.owned=true;

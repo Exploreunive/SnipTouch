@@ -14,6 +14,11 @@ static double nowTime(void) { return (double)clock_gettime_nsec_np(CLOCK_UPTIME_
 static uint64_t clickNumberOf(CGEventRef e) {
     return (uint64_t)CGEventGetIntegerValueField(e,kCGMouseEventNumber);
 }
+// AppKit also defines a trackpad-specific subtype outside the three Quartz
+// constants. Both ordinary and touch clicks still require recent contacts.
+static bool acceptClickSubtype(int64_t subtype) {
+    return subtype==kCGEventMouseSubtypeDefault || subtype==NSEventSubtypeTouch;
+}
 @class SnipTouch;
 static CGEventRef observe(CGEventTapProxy, CGEventType, CGEventRef, void *);
 static CGEventRef intercept(CGEventTapProxy, CGEventType, CGEventRef, void *);
@@ -24,6 +29,7 @@ static CGEventRef intercept(CGEventTapProxy, CGEventType, CGEventRef, void *);
     CFRunLoopSourceRef passiveSource,activeSource;
     bool paused, snipAvailable;
     unsigned pairs,clicks,shots,errors,released,moved,held,missedUp,recovered,rejectedSource;
+    unsigned modified,staleClicks,blockedClicks,touchClicks;
     uint64_t clickNumber,generation;
     uint64_t tailNumber;
     bool tail;
@@ -208,7 +214,8 @@ static CGEventRef intercept(CGEventTapProxy proxy,CGEventType type,CGEventRef e,
     if (app->tail && CGEventGetIntegerValueField(e,kCGEventSourceUnixProcessID)<=0 &&
         [app consumeTail:clickNumberOf(e) type:type]) return NULL;
     if (type==kCGEventLeftMouseDown) {
-        if (!g->owned && (g->count!=needed(g) || g->blocked || app->resting || app->busy)) return e;
+        if (!g->owned && g->count!=needed(g)) return e;
+        if (!g->owned && (g->blocked || app->resting || app->busy)) {app->blockedClicks++;return e;}
         if (CGEventGetIntegerValueField(e,kCGEventSourceUnixProcessID)>0) return e;
         double now=nowTime();
         if (g->owned) {
@@ -220,12 +227,12 @@ static CGEventRef intercept(CGEventTapProxy proxy,CGEventType type,CGEventRef e,
                 blockGesture(g); return e;
             }
         }
-        if (!eligible(g,now) || ![app canRequest]) return e;
-        if (CGEventGetFlags(e)&modifiers) {app->rejectedSource++;return e;}
+        if (!eligible(g,now) || ![app canRequest]) {app->staleClicks++;return e;}
+        if (CGEventGetFlags(e)&modifiers) {app->modified++;return e;}
         uint64_t sender=clickNumberOf(e);
-        if (CGEventGetIntegerValueField(e,kCGMouseEventSubtype)!=kCGEventMouseSubtypeDefault) {
-            app->rejectedSource++; return e;
-        }
+        int64_t subtype=CGEventGetIntegerValueField(e,kCGMouseEventSubtype);
+        if (!acceptClickSubtype(subtype)) {app->rejectedSource++;return e;}
+        if (subtype==NSEventSubtypeTouch) app->touchClicks++;
         CGPoint p=CGEventGetLocation(e);
         if (!acquireClick(g,(Point2){p.x,p.y},now,true,false,true)) return e;
         app->clickNumber=sender;
@@ -676,6 +683,8 @@ static char workspaceContext;
         NSString *info=[NSString stringWithFormat:@"trusted=%d active=%d passive=%d snipaste=%d paused=%d pairs=%u matched=%u requests=%u errors=%u released=%u moved=%u held=%u noUp=%u recovered=%u sourceSkipped=%u pending=%d busy=%d timeout=%u timer=%d retry=%d mode=%u taps=%u smart=%u icon=%d\n",
            AXIsProcessTrusted(),connected(s->active),connected(s->passive),s->snipAvailable,s->paused,s->pairs,s->clicks,s->shots,s->errors,
            s->released,s->moved,s->held,s->missedUp,s->recovered,s->rejectedSource,s->gate.owned,s->busy,s->timeouts,!!s.releaseTimer,!!s.retryTimer,s->gate.mode,s->taps,s->smart,s.item.visible];
+        info=[info stringByAppendingFormat:@"touchClicks=%u modified=%u staleClicks=%u blockedClicks=%u\n",
+              s->touchClicks,s->modified,s->staleClicks,s->blockedClicks];
         NSString *path=[NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"SnipTouch-%d.status",getpid()]];
         [info writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     });

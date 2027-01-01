@@ -4,12 +4,14 @@
 // Detached controls only. Never present a window, change login items,
 // request system permissions or launch a browser.
 @interface SetupFixture : STSetupController
-@property BOOL installed, fail, chinese;
+@property BOOL installed, fail, chinese, systemTrusted;
+@property(copy) NSString *managedLoginMarker;
 @property SMAppServiceStatus status;
 @property NSUInteger writes;
 @property (strong) NSURL *opened;
 @end
 @implementation SetupFixture
+- (BOOL)isTrustedForGestures { return self.systemTrusted; }
 - (BOOL)usesChinese { return self.chinese; }
 - (BOOL)snipasteInstalled { return self.installed; }
 - (void)openURL:(NSURL *)url { self.opened=url; }
@@ -66,6 +68,13 @@ static void checkSetup(BOOL chinese) {
         c.opened=nil;
         [c.access sendAction:c.access.action to:c.access.target];
         assert(requests==1);
+        NSNotification *focus=[NSNotification notificationWithName:NSWindowDidBecomeKeyNotification object:nil];
+        c.systemTrusted=YES;
+        [c windowDidBecomeKey:focus];
+        assert(c.access.hidden && requests==1);
+        c.systemTrusted=NO;
+        [c windowDidBecomeKey:focus];
+        assert(!c.access.hidden && requests==1);
         c.installed=YES;
         [c refreshWithTrusted:NO snipaste:NO];
         assert(c.download.hidden && !c.access.hidden);
@@ -98,11 +107,26 @@ static void checkSetup(BOOL chinese) {
         c.login.state=NSControlStateValueOff;
         [c.login sendAction:c.login.action to:c.login.target];
         assert(c.writes==4 && c.status==SMAppServiceStatusNotRegistered);
-        for (unsigned i=0;i<32;i++) {
+        c.status=SMAppServiceStatusNotFound;
+        c.managedLoginMarker=@"0";
+        [c refreshWithTrusted:NO snipaste:NO];
+        assert(c.login.enabled && c.login.state==NSControlStateValueOff);
+        assert(![c.loginNote.stringValue containsString:chinese ? @"移到" : @"Move"]);
+        c.managedLoginMarker=@"1";
+        [c refreshWithTrusted:NO snipaste:NO];
+        assert(!c.login.enabled && c.login.state==NSControlStateValueOn);
+        assert([c.loginNote.stringValue containsString:chinese ? @"外部" : @"external"]);
+        c.login.state=NSControlStateValueOff;
+        [c toggleLogin:c.login];
+        assert(!c.login.enabled && c.login.state==NSControlStateValueOn && c.writes==4);
+        for (unsigned i=0;i<64;i++) {
+            c.managedLoginMarker=(i&32) ? @"1" : nil;
             c.installed=(i&1)!=0;
-            c.status=(SMAppServiceStatus)(i>>3);
+            c.status=(SMAppServiceStatus)((i>>3)&3);
             [c refreshWithTrusted:(i&2)!=0 snipaste:(i&4)!=0];
-            if (c.status==SMAppServiceStatusRequiresApproval)
+            if (i&32)
+                assert(!c.login.enabled && c.login.state==NSControlStateValueOn);
+            else if (c.status==SMAppServiceStatusRequiresApproval)
                 assert(c.loginNote.stringValue.length && c.login.enabled);
             assert(page.fittingSize.width<=initialSize.width+1);
             [page layoutSubtreeIfNeeded];
@@ -119,6 +143,6 @@ int main(void) {
         [NSApplication sharedApplication];
         checkSetup(NO);
         checkSetup(YES);
-        puts("First run: English and Chinese layouts, permission, download and login transitions PASS");
+        puts("First run: English and Chinese layouts, permission, download and managed/unmanaged login transitions PASS");
     }
 }

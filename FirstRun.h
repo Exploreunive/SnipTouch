@@ -1,6 +1,7 @@
 #pragma once
 #import <Cocoa/Cocoa.h>
 #import <ServiceManagement/ServiceManagement.h>
+#import <ApplicationServices/ApplicationServices.h>
 
 @interface STSetupController : NSObject <NSWindowDelegate>
 @property(copy) void (^requestAccess)(void);
@@ -22,6 +23,7 @@
 @implementation STSetupController
 
 - (BOOL)usesChinese { return [NSLocale.preferredLanguages.firstObject hasPrefix:@"zh"]; }
+- (BOOL)isTrustedForGestures { return AXIsProcessTrusted(); }
 - (BOOL)visible { return self.window.visible; }
 - (BOOL)snipasteInstalled {
     return [NSFileManager.defaultManager fileExistsAtPath:@"/Applications/Snipaste.app"];
@@ -34,6 +36,10 @@
 - (void)request:(id)sender {
     if (!self.trusted && self.requestAccess) self.requestAccess();
 }
+- (NSString *)managedLoginMarker {
+    return NSProcessInfo.processInfo.environment[@"SNIPTOUCH_MANAGED_LOGIN"];
+}
+- (BOOL)managedLogin { return [self.managedLoginMarker isEqualToString:@"1"]; }
 - (SMAppServiceStatus)loginStatus { return SMAppService.mainAppService.status; }
 - (BOOL)setLoginEnabled:(BOOL)enable error:(NSError **)error {
     SMAppService *service=SMAppService.mainAppService;
@@ -41,12 +47,19 @@
 }
 - (void)refreshLogin {
     BOOL zh=self.usesChinese;
+    self.login.enabled=!self.managedLogin;
+    self.loginNote.textColor=NSColor.secondaryLabelColor;
+    if (!self.login.enabled) {
+        self.login.state=NSControlStateValueOn;
+        self.loginNote.toolTip=nil;
+        self.loginNote.stringValue=zh ? @"由外部启动代理管理。" : @"Managed by an external launch agent.";
+        return;
+    }
     SMAppServiceStatus status=self.loginStatus;
     if (self.lastLoginStatus!=status) self.loginError=nil;
     self.lastLoginStatus=status;
     BOOL pending=status==SMAppServiceStatusRequiresApproval;
     self.login.state=(pending || status==SMAppServiceStatusEnabled) ? NSControlStateValueOn : NSControlStateValueOff;
-    self.loginNote.textColor=NSColor.secondaryLabelColor;
     self.loginNote.toolTip=self.loginError.localizedDescription;
     if (self.loginError) {
         self.loginNote.textColor=NSColor.systemRedColor;
@@ -58,11 +71,12 @@
         self.loginNote.stringValue=zh ? @"请在「系统设置 → 通用 → 登录项」中允许 SnipTouch。"
             : @"Allow SnipTouch in System Settings → General → Login Items.";
     else if (status==SMAppServiceStatusNotFound)
-        self.loginNote.stringValue=zh ? @"登录项不可用，请将 SnipTouch 移到「应用程序」后重试。"
-            : @"Move SnipTouch to Applications and try again.";
+        self.loginNote.stringValue=zh ? @"暂时无法获取登录项状态。"
+            : @"Login item status is currently unavailable.";
     else self.loginNote.stringValue=zh ? @"可随时在这里更改。" : @"You can change this here at any time.";
 }
 - (void)toggleLogin:(NSButton *)sender {
+    if (self.managedLogin) { [self refreshLogin]; return; }
     NSError *error=nil;
     BOOL success=[self setLoginEnabled:sender.state==NSControlStateValueOn error:&error];
     self.lastLoginStatus=self.loginStatus;
@@ -193,7 +207,7 @@ static NSBox *STLine(void) {
     [NSApp activateIgnoringOtherApps:YES];
 }
 - (void)windowDidBecomeKey:(NSNotification *)note {
-    [self refreshWithTrusted:self.trusted snipaste:self.available];
+    [self refreshWithTrusted:self.isTrustedForGestures snipaste:self.available];
 }
 - (void)done:(id)sender { [self.window performClose:sender]; }
 - (void)windowWillClose:(NSNotification *)note {

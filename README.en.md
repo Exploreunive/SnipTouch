@@ -1,7 +1,7 @@
 <p align="center"><img src="Assets/SnipTouch.png" width="112" alt="SnipTouch"></p>
 <h1 align="center">SnipTouch</h1>
 <p align="center">Click your trackpad with two fingers, release, then drag to capture an area in Snipaste.</p>
-<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="https://github.com/Exploreunive/SnipTouch/releases/tag/v1.4.0">Download preview</a> · <a href="PERFORMANCE.md#english">Performance</a> · <a href="LICENSE">MITNA-1.0</a></p>
+<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="https://github.com/Exploreunive/SnipTouch/releases/tag/v1.4.1">Download preview</a> · <a href="PERFORMANCE.md#english">Performance</a> · <a href="LICENSE">MITNA-1.0</a></p>
 
 SnipTouch is an independent macOS menu bar utility. It recognizes one gesture of your choice and asks a running copy of [Snipaste](https://www.snipaste.com/) to start a capture. Your existing screenshot shortcut stays available.
 
@@ -9,15 +9,23 @@ SnipTouch is an independent macOS menu bar utility. It recognizes one gesture of
 
 Requires macOS 13 or later and a built-in Mac trackpad or Apple Magic Trackpad. The download includes Apple silicon and Intel builds. See [test coverage](PERFORMANCE.md#english) for hardware limitations.
 
-> **1.4.0 is an unnotarized preview.** The app has a local ad hoc signature. It has no Apple Developer ID signature or notarization. macOS may block it. Verify the source and checksum, follow [Apple’s security guidance](https://support.apple.com/en-us/102445), or review and build the source locally. Leave system security protections enabled.
+> **1.4.1 is an unnotarized preview.** The app has a local ad hoc signature. It has no Apple Developer ID signature or notarization. macOS may block it. Verify the source and checksum, follow [Apple’s security guidance](https://support.apple.com/en-us/102445), or review and build the source locally. Leave system security protections enabled.
 
 1. Install the official **Snipaste** separately at `/Applications/Snipaste.app`. Open it and confirm you can capture an area with Snipaste itself.
-2. Download the [universal DMG](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.0/SnipTouch-1.4.0-universal.dmg) and [SHA256SUMS.txt](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.0/SHA256SUMS.txt). In the folder containing both files, run `shasum -a 256 -c SHA256SUMS.txt`. Stop if verification fails.
+2. Download the [universal DMG](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.1/SnipTouch-1.4.1-universal.dmg) and [SHA256SUMS.txt](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.1/SHA256SUMS.txt). In the folder containing both files, run `shasum -a 256 -c SHA256SUMS.txt`. Stop if verification fails.
 3. Open the DMG, drag **SnipTouch** into Applications, eject the disk image and launch the installed app.
 4. Choose **Request Access**. In System Settings → Privacy & Security, look for Accessibility or Device Control & Data Access. Only grant access to apps you trust. Return to SnipTouch and optionally select **Open SnipTouch at login**. Configure Snipaste separately if you want it to open at login too.
 5. Place two fingers together near the middle of the trackpad. **Press until it clicks once, then release.** Drag to select an area. Press Esc to cancel. A light tap does nothing by default.
 
 <p align="center"><img src="Assets/Setup-en.png" width="542" alt="Setup example showing Snipaste connected and access pending"></p>
+
+## Open at login
+
+1. Use the viewfinder in the menu bar → **Setup & Help** → **Open SnipTouch at login**. Clear the checkbox to turn it off.
+2. If macOS asks for approval, check System Settings → General → Login Items & Extensions. Names vary by macOS version. If status is unavailable, you can add the installed SnipTouch directly under Open at Login.
+3. Have **Snipaste** open at login too, using its own preferences or the same Open at Login list. Use one startup method per app. Either app may start first.
+
+A checked, disabled box with “Managed by an external launch agent” means a separate system job started the current process. Manage startup through that job. The standard DMG does not install an extra launch agent.
 
 ## Change gestures or restore the icon
 
@@ -32,6 +40,7 @@ Click the viewfinder in the menu bar and choose **Screenshot Gesture**. Pick two
 SnipTouch leaves system gesture settings unchanged. macOS can take priority over some gestures. A light tap can also activate the underlying app. Click modes intercept qualifying clicks, including the first click of a double click. A mouse click made while fingers are touching the trackpad can be hard to distinguish from a trackpad click.
 
 - **Hidden icon** — Open SnipTouch again from Applications or Spotlight. If it was stopped with the icon hidden, open it a second time.
+- **Custom launch agents** — Remove your own launchd job separately when uninstalling. Set `SNIPTOUCH_MANAGED_LOGIN` to `1` in a custom job’s environment to show that it manages startup and prevent duplicate registration.
 - **No capture** — Choose **Test Snipaste**. If that works, check the preset, pause state and permission, then choose **Recheck Access and Gestures**. Otherwise check that the official Snipaste is running from the expected location.
 - **Update or uninstall** — Quit the previous version before replacing it. A changed signature may require fresh permission. To uninstall, disable login launch, quit from the menu, revoke access and move SnipTouch to the Trash.
 

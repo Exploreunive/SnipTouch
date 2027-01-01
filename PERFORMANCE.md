@@ -2,9 +2,9 @@
 
 [简体中文](README.md) · [English measurements](#english) · [English guide](README.en.md)
 
-## 1.4.0 测了什么
+## 1.4.1 测了什么
 
-在 Apple M4、macOS 27.2 上用 Clang 的 `-O2` 构建。对默认按压模式的手势判断逻辑连续运行五轮，每轮生成 1,000 万步模拟事件，另做 1,000 轮异常接触与丢失松开事件测试。五轮耗时依次为 0.10、0.09、0.09、0.09、0.10 秒，**中位数 0.09 秒，断言失败 0 次**。每轮使用同一种子，重复测量用于观察耗时。该测试不经过真实触控板、窗口系统或 Snipaste，无法表示实际截图延迟。
+在 Apple M4、macOS 27.2 上用 Clang 的 `-O2` 构建。对默认按压模式的手势判断逻辑连续运行五轮，每轮生成 1,000 万步模拟事件，另做 1,000 轮异常接触与丢失松开事件测试。五轮耗时依次为 0.11、0.11、0.10、0.10、0.10 秒，**中位数 0.10 秒，断言失败 0 次**。每轮使用同一种子，重复测量用于观察耗时。该测试不经过真实触控板、窗口系统或 Snipaste，无法表示实际截图延迟。
 
 - 测试覆盖 12 种预设、2 万次模式切换、丢失松开、拖动、重复事件、睡眠与会话切换、超时和延迟回调。设置窗口的中英文状态在离屏环境检查。
 - 静态分析、AddressSanitizer 和 UndefinedBehaviorSanitizer 检查通过。通用二进制包含 arm64、x86_64。没有在 Intel Mac 或外接 Magic Trackpad 上完成实机验收。
@@ -12,7 +12,7 @@
 
 ## 早期版本的实机记录
 
-以下只用作历史参考。CPU 按单核计，内存为采样结束时进程的物理占用。功率根据 macOS 进程能量计数之差除以采样时长计算，不含 Snipaste 进程或整机其他负载。数据不能换算成电池续航，也不能代表 1.4.0 长期占用。
+以下只用作历史参考。CPU 按单核计，内存为采样结束时进程的物理占用。功率根据 macOS 进程能量计数之差除以采样时长计算，不含 Snipaste 进程或整机其他负载。数据不能换算成电池续航，也不能代表 1.4.1 长期占用。
 
 | 版本及场景 | 时长 | CPU | 内存 | 空闲唤醒 | 磁盘写入 | 进程估计功率 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -23,9 +23,9 @@
 
 ## English
 
-### What the 1.4.0 test measures
+### What the 1.4.1 test measures
 
-On an Apple M4 with macOS 27.2 and Clang `-O2`, five runs of the default click logic each processed 10 million simulated steps plus 1,000 malformed-contact and missing-release probes. Elapsed times were 0.10, 0.09, 0.09, 0.09 and 0.10 seconds. **Median time was 0.09 seconds with zero assertion failures.** Each run used the same seed to compare timings. This measures the test program only. It excludes the trackpad, window server and Snipaste, so it cannot predict capture latency.
+On an Apple M4 with macOS 27.2 and Clang `-O2`, five runs of the default click logic each processed 10 million simulated steps plus 1,000 malformed-contact and missing-release probes. Elapsed times were 0.11, 0.11, 0.10, 0.10 and 0.10 seconds. **Median time was 0.10 seconds with zero assertion failures.** Each run used the same seed to compare timings. This measures the test program only. It excludes the trackpad, window server and Snipaste, so it cannot predict capture latency.
 
 - Tests cover 12 presets, 20,000 mode changes, missing releases, drags, duplicate events, sleep and session changes, timeouts and late callbacks. English and Chinese setup states were tested offscreen.
 - Static analysis, AddressSanitizer and UndefinedBehaviorSanitizer checks passed. The app contains arm64 and x86_64 slices. Intel hardware and an external Magic Trackpad have yet to be verified in person.
@@ -33,7 +33,7 @@ On an Apple M4 with macOS 27.2 and Clang `-O2`, five runs of the default click l
 
 ### Earlier builds on real hardware
 
-CPU is expressed as a percentage of one core. Footprint is the process’s physical memory at the end of the sample. Estimated power uses the change in the macOS task energy counter divided by elapsed time. It excludes Snipaste and other system loads. These short historical samples cannot predict battery life or sustained 1.4.0 usage.
+CPU is expressed as a percentage of one core. Footprint is the process’s physical memory at the end of the sample. Estimated power uses the change in the macOS task energy counter divided by elapsed time. It excludes Snipaste and other system loads. These short historical samples cannot predict battery life or sustained 1.4.1 usage.
 
 | Version and workload | Duration | CPU | Footprint | Idle wakeups | Writes | Estimated task power |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
