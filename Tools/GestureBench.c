@@ -1,5 +1,5 @@
 // Synthetic replay only. Measures CPU time for the gate and replay loop.
-// cc -std=c11 -O2 GestureBench.c -o build/GestureBench && build/GestureBench
+// mkdir -p build && cc -std=c11 -O2 -ISources/SnipTouch Tools/GestureBench.c -o build/GestureBench && ./build/GestureBench
 #include "GestureGate.h"
 #include <stdio.h>
 #include <stdlib.h>

@@ -16,9 +16,15 @@ fi
 app=$(CDPATH='' cd -P -- "$1" && pwd -P) || fail "Cannot open app directory"
 src=$(CDPATH='' cd -P -- "$2" && pwd -P) || fail "Cannot open source directory"
 plist="$app/Contents/Info.plist"
-source_plist="$src/Info.plist"
+source_plist="$src/Resources/Info.plist"
 [ -f "$plist" ] && [ -f "$source_plist" ] || fail "Missing Info.plist"
-[ -s "$src/SnipTouch.m" ] || fail "Missing SnipTouch.m in the source export"
+for required in Sources/SnipTouch/SnipTouch.m Sources/SnipTouch/TargetMonitor.m \
+    Sources/SnipTouch/TargetMonitor.h Sources/SnipTouch/FirstRun.h Sources/SnipTouch/GestureGate.h \
+    Sources/SnipTouch/FirstRun.m Sources/SnipTouch/Target.m \
+    Sources/SnipTouch/Target.h Tests/TargetMonitorTests.m Tools/Impact.c Tools/GestureBench.c \
+    Tools/status.sh Resources/SnipTouch.png docs/RELEASE.md docs/PERFORMANCE.md; do
+    [ -s "$src/$required" ] || fail "Missing $required in the source export"
+done
 
 # Check names before recursive searches. This app ships no symlinked frameworks.
 account=$(id -un)

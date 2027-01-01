@@ -1,14 +1,6 @@
-#pragma once
-#import <Cocoa/Cocoa.h>
+#import "FirstRun.h"
 #import <ServiceManagement/ServiceManagement.h>
 #import <ApplicationServices/ApplicationServices.h>
-
-@interface STSetupController : NSObject <NSWindowDelegate>
-@property(copy) void (^requestAccess)(void);
-@property(readonly) BOOL visible;
-- (void)show;
-- (void)refreshWithTrusted:(BOOL)trusted snipaste:(BOOL)available;
-@end
 
 @interface STSetupController ()
 @property(strong) NSWindow *window;

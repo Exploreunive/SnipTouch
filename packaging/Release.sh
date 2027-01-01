@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 ./packaging/TestPublic.sh
 ./build.sh
 ./audit.sh
-version=$(plutil -extract CFBundleShortVersionString raw -o - Info.plist)
+version=$(plutil -extract CFBundleShortVersionString raw -o - Resources/Info.plist)
 name="SnipTouch-$version-universal.dmg"
 mkdir -p dist
 stage=$(mktemp -d "$PWD/build/release.XXXXXXXX")

@@ -48,9 +48,8 @@ int main(void) {
             assert(validTarget(pid));
             assert(runningTarget(pid));
             assert(!runningTarget(getpid()) && !runningTarget(0));
-            [s watchExit:pid];
-            assert(s.exitWatch);
-            [s watchExit:0]; assert(!s.exitWatch);
+            assert([s.targetMonitor resolve]==pid);
+            [s.targetMonitor stop];
             assert(selectTarget(pid,0)==pid);
             assert(selectTarget(0,pid)==pid);
             assert(selectTarget(getpid(),pid)==pid);

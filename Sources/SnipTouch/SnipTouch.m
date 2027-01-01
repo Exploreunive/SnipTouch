@@ -5,6 +5,7 @@
 #import "GestureGate.h"
 
 #import "Target.h"
+#import "TargetMonitor.h"
 #import <unistd.h>
 
 static double nowTime(void) { return (double)clock_gettime_nsec_np(CLOCK_UPTIME_RAW)/1e9; }
@@ -41,7 +42,7 @@ static CGEventRef intercept(CGEventTapProxy, CGEventType, CGEventRef, void *);
     uint64_t clickNumber,generation;
     uint64_t tailNumber;
     bool tail;
-    bool asleep,inactive,quitting,busy,checking;
+    bool asleep,inactive,quitting,busy;
     unsigned retryStep, timeouts;
     pid_t target;
     struct stat verified;
@@ -64,7 +65,7 @@ static CGEventRef intercept(CGEventTapProxy, CGEventType, CGEventRef, void *);
 @property(strong) NSTask *task;
 @property(strong) NSTask *stalled;
 @property(strong) dispatch_source_t commandTimer;
-@property(strong) dispatch_source_t exitWatch;
+@property(strong,nonatomic) STTargetMonitor *targetMonitor;
 -(BOOL)acceptSmartAt:(double)now flags:(CGEventFlags)flags mouse:(BOOL)mouse;
 -(BOOL)suspended;
 -(BOOL)canRequest;
@@ -547,6 +548,7 @@ static NSString *displayMode(unsigned index, BOOL zh) {
     dispatch_resume(_retryTimer);
 }
 -(void)shutdown {
+    if ([self suspended]) [_targetMonitor stop];
     [self cancelRetry];
     [self resetInput];
     removeTap(&active,&activeSource);
@@ -562,8 +564,8 @@ static NSString *displayMode(unsigned index, BOOL zh) {
     uint64_t token=generation;
     dispatch_async(dispatch_get_main_queue(),^{ if (self->generation==token) [self update]; });
 }
--(void)refresh {
-    bool trusted=AXIsProcessTrusted();
+-(void)refresh { [self refreshWithTrust:AXIsProcessTrusted()]; }
+-(void)refreshWithTrust:(BOOL)trusted {
     if (_setup.visible) [_setup refreshWithTrusted:trusted snipaste:snipAvailable];
     bool ready=connected(active);
     NSString *label=paused?STText(@"已暂停",@"Paused"):!trusted?STText(@"等待系统授权",@"Waiting for permission"):!snipAvailable?(target?STText(@"未通过 Snipaste 身份检查",@"Snipaste identity check failed"):STText(@"等待 Snipaste 启动",@"Waiting for Snipaste")):
@@ -582,34 +584,32 @@ static NSString *displayMode(unsigned index, BOOL zh) {
     self.item.button.toolTip=[STText(@"SnipTouch · ",@"SnipTouch · ") stringByAppendingString:label];
     self.item.button.image=[NSImage imageWithSystemSymbolName:paused?@"pause.circle":ready?@"camera.viewfinder":@"exclamationmark.circle" accessibilityDescription:STText(@"SnipTouch",@"SnipTouch")];
 }
--(void)watchExit:(pid_t)pid {
-    if (_exitWatch) {dispatch_source_cancel(_exitWatch); self.exitWatch=nil;}
-    if (pid<=0) return;
-    self.exitWatch=dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC,(uintptr_t)pid,
-                                          DISPATCH_PROC_EXIT,dispatch_get_main_queue());
-    if (!_exitWatch) return;
-    __weak SnipTouch *weakSelf=self;
-    dispatch_source_set_event_handler(_exitWatch,^{
-        SnipTouch *s=weakSelf;
-        if (!s || s->quitting || s->target!=pid) return;
-        [s watchExit:0];
-        s->target=0; s->snipAvailable=false;
-        [s shutdown];
-        [s update];
-    });
-    dispatch_resume(_exitWatch);
+-(STTargetMonitor *)targetMonitor {
+    if (!_targetMonitor) {
+        __weak SnipTouch *weakSelf=self;
+        _targetMonitor=[[STTargetMonitor alloc] initWithWorkspace:NSWorkspace.sharedWorkspace
+            lookup:^pid_t{ return selectTarget(0,targetPID()); }
+            isRunning:^BOOL(pid_t pid){ return runningTarget(pid); }
+            onChange:^{
+                SnipTouch *s=weakSelf;
+                if (!s || [s suspended]) return;
+                s->target=0; s->snipAvailable=false; s->retryStep=0;
+                [s shutdown]; [s update];
+            }];
+    }
+    return _targetMonitor;
 }
 -(void)update {
     if (quitting) return;
     if ([self suspended]) { [self shutdown]; [self refresh]; return; }
-    pid_t pid=selectTarget(snipAvailable?target:0,targetPID());
+    pid_t pid=[self.targetMonitor resolve];
     if (pid!=target || !snipAvailable || !unchanged(&verified)) {
         [self shutdown];
         target=pid;
         snipAvailable=pid && fingerprint(&verified) && validTarget(pid) && unchanged(&verified) && runningTarget(pid);
-        [self watchExit:snipAvailable?pid:0];
     }
-    if (!snipAvailable || !AXIsProcessTrusted()) {
+    BOOL trusted=AXIsProcessTrusted();
+    if (!snipAvailable || !trusted) {
         [self shutdown];
         if (pid && !snipAvailable) [self scheduleRetry];
     } else if (!connected(active)) {
@@ -629,7 +629,7 @@ static NSString *displayMode(unsigned index, BOOL zh) {
             [self shutdown]; [self scheduleRetry];
         } else retryStep=0;
     }
-    [self refresh];
+    [self refreshWithTrust:trusted];
 }
 -(void)cancelCommandTimer {
     if (_commandTimer) {dispatch_source_cancel(_commandTimer); self.commandTimer=nil;}
@@ -738,27 +738,6 @@ static NSString *displayMode(unsigned index, BOOL zh) {
     if ([self suspended]) { [self shutdown]; return; }
     retryStep=0; [self update];
 }
-static char workspaceContext;
--(void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object
-                        change:(NSDictionary *)change context:(void *)context {
-    if (context!=&workspaceContext) {
-        [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];return;
-    }
-    // UIElement apps (including Snipaste) do not post ordinary app launch notifications.
-    if (!NSThread.isMainThread) {
-        dispatch_async(dispatch_get_main_queue(),^{ [self applicationsChanged]; });
-    } else [self applicationsChanged];
-}
--(void)applicationsChanged {
-    if (checking || _exitWatch || [self suspended]) return;
-    checking=true;
-    dispatch_async(dispatch_get_main_queue(),^{
-        self->checking=false;
-        if (![self suspended] && targetPID()!=self->target) {
-            self->retryStep=0; [self update];
-        }
-    });
-}
 -(void)applicationDidFinishLaunching:(NSNotification *)note {
     [self loadMode];
     self.item=[NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
@@ -783,7 +762,6 @@ static char workspaceContext;
     NSNotificationCenter *nc=NSWorkspace.sharedWorkspace.notificationCenter;
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(changed:)
         name:NSApplicationDidBecomeActiveNotification object:NSApp];
-    [NSWorkspace.sharedWorkspace addObserver:self forKeyPath:@"runningApplications" options:0 context:&workspaceContext];
     for (NSString *name in @[NSWorkspaceDidDeactivateApplicationNotification,NSWorkspaceDidWakeNotification,NSWorkspaceWillSleepNotification,
              NSWorkspaceSessionDidBecomeActiveNotification,NSWorkspaceSessionDidResignActiveNotification])
         [nc addObserver:self selector:@selector(changed:) name:name object:nil];
@@ -815,10 +793,8 @@ static char workspaceContext;
 -(void)applicationWillTerminate:(NSNotification *)notification {
     quitting=true;
     [NSNotificationCenter.defaultCenter removeObserver:self];
-    [self watchExit:0];
     [self cancelCommandTimer];
     [self shutdown];
-    [NSWorkspace.sharedWorkspace removeObserver:self forKeyPath:@"runningApplications" context:&workspaceContext];
     dispatch_source_cancel(self.statsSource);
     [NSWorkspace.sharedWorkspace.notificationCenter removeObserver:self];
     [NSStatusBar.systemStatusBar removeStatusItem:self.item];

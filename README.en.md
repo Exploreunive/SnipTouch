@@ -1,23 +1,25 @@
-<p align="center"><img src="Assets/SnipTouch.png" width="112" alt="SnipTouch"></p>
+<p align="center"><img src="Resources/SnipTouch.png" width="112" alt="SnipTouch"></p>
 <h1 align="center">SnipTouch</h1>
 <p align="center">Click your trackpad with two fingers, release, then drag to capture an area in Snipaste.</p>
-<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="https://github.com/Exploreunive/SnipTouch/releases/tag/v1.4.2">Download preview</a> · <a href="PERFORMANCE.md#english">Performance</a> · <a href="LICENSE">MITNA-1.0</a></p>
+<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="https://github.com/Exploreunive/SnipTouch/releases/tag/v1.4.3">Download preview</a> · <a href="docs/PERFORMANCE.md#english">Performance</a> · <a href="LICENSE">MITNA-1.0</a></p>
 
 SnipTouch is an independent macOS menu bar utility. It recognizes one gesture of your choice and asks a running copy of [Snipaste](https://www.snipaste.com/) to start a capture. Your existing screenshot shortcut stays available.
 
+Version 1.4.3 keeps the existing gesture rules. Once connected, SnipTouch stops observing the list of running apps and watches for Snipaste to quit. It then waits for Snipaste to launch again. Monitoring stops while paused or asleep and resumes with a fresh check.
+
 ## Take your first screenshot
 
-Requires macOS 13 or later and a built-in Mac trackpad or Apple Magic Trackpad. The download includes Apple silicon and Intel builds. See [test coverage](PERFORMANCE.md#english) for hardware limitations.
+Requires macOS 13 or later and a built-in Mac trackpad or Apple Magic Trackpad. The download includes Apple silicon and Intel builds. See [test coverage](docs/PERFORMANCE.md#english) for hardware limitations.
 
-> **1.4.2 is an unnotarized preview.** The app has a local ad hoc signature. It has no Apple Developer ID signature or notarization. macOS may block it. Verify the source and checksum, follow [Apple’s security guidance](https://support.apple.com/en-us/102445), or review and build the source locally. Leave system security protections enabled.
+> **1.4.3 is an unnotarized preview.** The app has a local ad hoc signature. It has no Apple Developer ID signature or notarization. macOS may block it. Verify the source and checksum, follow [Apple’s security guidance](https://support.apple.com/en-us/102445), or review and build the source locally. Leave system security protections enabled.
 
 1. Install the official **Snipaste** separately at `/Applications/Snipaste.app`. Open it and confirm you can capture an area with Snipaste itself.
-2. Download the [universal DMG](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.2/SnipTouch-1.4.2-universal.dmg) and [SHA256SUMS.txt](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.2/SHA256SUMS.txt). In the folder containing both files, run `shasum -a 256 -c SHA256SUMS.txt`. Stop if verification fails.
+2. Download the [universal DMG](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.3/SnipTouch-1.4.3-universal.dmg) and [SHA256SUMS.txt](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.3/SHA256SUMS.txt). In the folder containing both files, run `shasum -a 256 -c SHA256SUMS.txt`. Stop if verification fails.
 3. Open the DMG, drag **SnipTouch** into Applications, eject the disk image and launch the installed app.
 4. Choose **Request Access**. In System Settings → Privacy & Security, look for Accessibility or Device Control & Data Access. Only grant access to apps you trust. Return to SnipTouch and optionally select **Open SnipTouch at login**. Configure Snipaste separately if you want it to open at login too.
 5. Place two fingers together near the middle of the trackpad. **Press until it clicks once, then release.** Drag to select an area. Press Esc to cancel. A light tap does nothing by default.
 
-<p align="center"><img src="Assets/Setup-en.png" width="542" alt="Setup example showing Snipaste connected and access pending"></p>
+<p align="center"><img src="docs/images/Setup-en.png" width="542" alt="Setup example showing Snipaste connected and access pending"></p>
 
 ## Open at login
 
@@ -52,7 +54,18 @@ SnipTouch leaves system gesture settings unchanged. macOS can take priority over
 
 The permission can control other apps. SnipTouch subscribes to gestures, scrolling and related pointer events. It does not listen for keyboard input, read the clipboard, store screenshots or upload usage data. It checks the target path and signature and invokes Snipaste’s [documented command-line interface](https://github.com/Snipaste/feedback/wiki/Command-Line-Options) with `snip`. Snipaste handles screen capture and its own screen recording permission. The website button opens a browser.
 
-Preferences stay on your Mac. The menu shows recognition, launch and error counts for the current session. Running `./status.sh` requests a temporary file of local counters. The script removes it after reading. See [measurements and limitations](PERFORMANCE.md#english).
+Preferences stay on your Mac. The menu shows recognition, launch and error counts for the current session. Running `./Tools/status.sh` requests a temporary file of local counters. The script removes it after reading. See [measurements and limitations](docs/PERFORMANCE.md#english).
+
+## Source layout
+
+| Directory | Where to start |
+| --- | --- |
+| [Sources/SnipTouch](Sources/SnipTouch/) | [App entry point](Sources/SnipTouch/SnipTouch.m), [gesture rules](Sources/SnipTouch/GestureGate.h) and [Snipaste process monitoring](Sources/SnipTouch/TargetMonitor.m) |
+| [Resources](Resources/) | App metadata, icon and localized text |
+| [Tests](Tests/) | Gesture, process lifecycle and setup window tests |
+| [Tools](Tools/) | Status checks, power measurements and gesture benchmarks |
+| [packaging](packaging/) | DMG creation and release checks |
+| [docs](docs/) | [Performance and tests](docs/PERFORMANCE.md#english), [release notes](docs/RELEASE.md#english) and screenshots |
 
 ## Build locally
 

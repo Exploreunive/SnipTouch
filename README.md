@@ -1,23 +1,25 @@
-<p align="center"><img src="Assets/SnipTouch.png" width="112" alt="SnipTouch"></p>
+<p align="center"><img src="Resources/SnipTouch.png" width="112" alt="SnipTouch"></p>
 <h1 align="center">SnipTouch</h1>
 <p align="center">两根手指按一下触控板，松开就能用 Snipaste 框选截图。</p>
-<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="https://github.com/Exploreunive/SnipTouch/releases/tag/v1.4.2">下载预览版</a> · <a href="PERFORMANCE.md">性能与测试</a> · <a href="LICENSE">MITNA-1.0</a></p>
+<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="https://github.com/Exploreunive/SnipTouch/releases/tag/v1.4.3">下载预览版</a> · <a href="docs/PERFORMANCE.md">性能与测试</a> · <a href="LICENSE">MITNA-1.0</a></p>
 
 SnipTouch 是一个独立开发的 macOS 菜单栏工具。它识别你选的那一个手势，再调用已运行的 [Snipaste](https://zh.snipaste.com/) 进入截图模式。你原来的截图快捷键可以继续用。
 
+1.4.3 保留原有的手势判定。连接到 Snipaste 后，SnipTouch 会停止观察整个应用列表，只等 Snipaste 退出。退出后再等待它启动。暂停或睡眠时停止观察，恢复时重新检查。
+
 ## 从安装到第一次截图
 
-需要 macOS 13 或更高版本、Mac 内置触控板或 Apple Magic Trackpad。安装包包含 Apple 芯片和 Intel 两种架构。实测范围见[测试记录](PERFORMANCE.md)。
+需要 macOS 13 或更高版本、Mac 内置触控板或 Apple Magic Trackpad。安装包包含 Apple 芯片和 Intel 两种架构。实测范围见[测试记录](docs/PERFORMANCE.md)。
 
-> **1.4.2 是未公证预览版。** App 采用本地临时签名，没有 Apple Developer ID 签名和公证。macOS 可能阻止打开。请核对文件来源和校验值，遵循 [Apple 的安全提示](https://support.apple.com/zh-cn/102445)。也可以审阅源码后在本机编译。无需关闭系统安全保护。
+> **1.4.3 是未公证预览版。** App 采用本地临时签名，没有 Apple Developer ID 签名和公证。macOS 可能阻止打开。请核对文件来源和校验值，遵循 [Apple 的安全提示](https://support.apple.com/zh-cn/102445)。也可以审阅源码后在本机编译。无需关闭系统安全保护。
 
 1. 单独安装官方 **Snipaste** 到 `/Applications/Snipaste.app`，打开它，先确认 Snipaste 自己能截图。
-2. 下载 [SnipTouch 通用版 DMG](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.2/SnipTouch-1.4.2-universal.dmg) 和 [SHA256SUMS.txt](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.2/SHA256SUMS.txt)。在这两个文件所在的目录执行 `shasum -a 256 -c SHA256SUMS.txt`。校验失败请停止安装。
+2. 下载 [SnipTouch 通用版 DMG](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.3/SnipTouch-1.4.3-universal.dmg) 和 [SHA256SUMS.txt](https://github.com/Exploreunive/SnipTouch/releases/download/v1.4.3/SHA256SUMS.txt)。在这两个文件所在的目录执行 `shasum -a 256 -c SHA256SUMS.txt`。校验失败请停止安装。
 3. 打开 DMG，把 **SnipTouch** 拖到「应用程序」。推出磁盘映像，从「应用程序」打开它。
 4. 点「请求授权」，在「系统设置 → 隐私与安全性」中找到「辅助功能」或「设备控制和数据访问」，只允许你信任的 App。回到 SnipTouch，按需勾选「登录时启动 SnipTouch」。Snipaste 需单独设置登录启动。
 5. 两根手指并排放在触控板中间，**按到有一次咔哒感就松开**，拖动框选。按 Esc 取消。默认轻点不会触发。
 
-<p align="center"><img src="Assets/Setup-zh.png" width="484" alt="首次设置示例，Snipaste 已连接，正在等待系统授权"></p>
+<p align="center"><img src="docs/images/Setup-zh.png" width="484" alt="首次设置示例，Snipaste 已连接，正在等待系统授权"></p>
 
 ## 登录 Mac 后自动启动
 
@@ -50,9 +52,20 @@ SnipTouch 不改系统手势设置。部分手势可能被系统优先处理，�
 
 ## 它能看到什么
 
-系统授权范围包括控制其他 App。SnipTouch 只订阅手势、滚动和相关指针事件，不监听键盘输入，不读取剪贴板，不保存截图，不上传使用数据。匹配成功后，它检查 Snipaste 的路径和签名，并通过[公开命令行](https://github.com/Snipaste/feedback/wiki/命令行选项)调用 `snip`。截图及其屏幕录制权限由 Snipaste 管理。访问官网会打开浏览器。
+系统授权范围包括控制其他 App。SnipTouch 处理手势、滚动和相关指针事件，不监听键盘输入，不读取剪贴板，不保存截图，不上传使用数据。匹配成功后，它检查 Snipaste 的路径和签名，并通过[公开命令行](https://github.com/Snipaste/feedback/wiki/命令行选项)调用 `snip`。截图及其屏幕录制权限由 Snipaste 管理。访问官网会打开浏览器。
 
-设置保存在本机。菜单显示本次运行的识别、调用和失败次数。开发者主动运行 `./status.sh` 时才会生成临时计数文件，脚本读取后删除。性能数据和测量局限见[性能与测试](PERFORMANCE.md)。
+设置保存在本机。菜单显示本次运行的识别、调用和失败次数。开发者主动运行 `./Tools/status.sh` 时才会生成临时计数文件，脚本读取后删除。性能数据和测量局限见[性能与测试](docs/PERFORMANCE.md)。
+
+## 源码结构
+
+| 目录 | 从哪里开始 |
+| --- | --- |
+| [Sources/SnipTouch](Sources/SnipTouch/) | [应用入口](Sources/SnipTouch/SnipTouch.m)、[手势判定](Sources/SnipTouch/GestureGate.h)、[Snipaste 进程监听](Sources/SnipTouch/TargetMonitor.m) |
+| [Resources](Resources/) | 应用信息、图标和本地化文本 |
+| [Tests](Tests/) | 手势、进程状态与设置窗口测试 |
+| [Tools](Tools/) | 运行状态、功耗测量和手势基准测试 |
+| [packaging](packaging/) | 制作 DMG 和检查发布文件 |
+| [docs](docs/) | [性能与测试](docs/PERFORMANCE.md)、[发布说明](docs/RELEASE.md)和界面截图 |
 
 ## 从源码构建
 

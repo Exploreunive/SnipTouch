@@ -1,5 +1,15 @@
 #import "FirstRun.h"
+#import <ServiceManagement/ServiceManagement.h>
 #include <assert.h>
+
+// Inspect the detached page without exposing UI internals to the app.
+@interface STSetupController (TestPage)
+@property(readonly) NSWindow *window;
+@property(readonly) NSButton *download, *access, *login;
+@property(readonly) NSTextField *accessNote, *loginNote;
+- (NSView *)buildPage;
+- (void)toggleLogin:(NSButton *)sender;
+@end
 
 // Detached controls only. Never present a window, change login items,
 // request system permissions or launch a browser.
